@@ -26,6 +26,64 @@ async function dnsRecords(name, type) {
   }
 }
 
+async function searchPublicEmailFootprint(email) {
+  if (!process.env.BRAVE_SEARCH_API_KEY) {
+    return {
+      status: "not_configured",
+      message: "Add BRAVE_SEARCH_API_KEY in Vercel environment variables to enable live public web search.",
+      results: [],
+      platforms: []
+    };
+  }
+  try {
+    const endpoint = new URL("https://api.search.brave.com/res/v1/web/search");
+    endpoint.searchParams.set("q", '"' + email + '"');
+    endpoint.searchParams.set("count", "20");
+    endpoint.searchParams.set("safesearch", "strict");
+    const response = await fetch(endpoint, {
+      headers: { Accept: "application/json", "X-Subscription-Token": process.env.BRAVE_SEARCH_API_KEY },
+      signal: AbortSignal.timeout(9000)
+    });
+    if (!response.ok) {
+      return { status: "lookup_unavailable", http_status: response.status, results: [], platforms: [] };
+    }
+    const data = await response.json();
+    const raw = (data.web?.results || []).slice(0, 20);
+    const results = raw.map((item) => ({
+      title: String(item.title || "").slice(0, 240),
+      url: String(item.url || ""),
+      snippet: String(item.description || "").slice(0, 500),
+      source: (() => { try { return new URL(item.url).hostname; } catch { return ""; } })()
+    })).filter((item) => /^https?:\/\//i.test(item.url));
+    const platformRules = [
+      { platform: "GitHub", hosts: ["github.com"], path: /^\/([^/]+)(?:\/|$)/i, skip: ["search","topics","collections","orgs","features","settings","marketplace","sponsors"] },
+      { platform: "Facebook", hosts: ["facebook.com","www.facebook.com","m.facebook.com"], path: /^\/([^/?#]+)/i, skip: ["search","groups","watch","events","hashtag","marketplace","share"] },
+      { platform: "Instagram", hosts: ["instagram.com","www.instagram.com"], path: /^\/([^/?#]+)/i, skip: ["p","reel","reels","stories","explore","accounts"] },
+      { platform: "X", hosts: ["x.com","www.x.com","twitter.com","www.twitter.com"], path: /^\/([^/?#]+)/i, skip: ["search","i","intent","home","explore"] },
+      { platform: "TikTok", hosts: ["tiktok.com","www.tiktok.com"], path: /^\/@([^/?#]+)/i, skip: [] },
+      { platform: "YouTube", hosts: ["youtube.com","www.youtube.com","m.youtube.com"], path: /^\/@([^/?#]+)/i, skip: ["results","feed","watch","shorts"] },
+      { platform: "Reddit", hosts: ["reddit.com","www.reddit.com","old.reddit.com"], path: /^\/(?:user|u)\/([^/?#]+)/i, skip: [] }
+    ];
+    const platforms = platformRules.map((rule) => {
+      const matches = results.filter((item) => {
+        try {
+          const u = new URL(item.url);
+          return rule.hosts.includes(u.hostname.toLowerCase()) && rule.path.test(u.pathname) &&
+            !rule.skip.includes((u.pathname.split("/").filter(Boolean)[0] || "").replace(/^@/, "").toLowerCase());
+        } catch { return false; }
+      }).map((item) => {
+        const u = new URL(item.url);
+        const match = u.pathname.match(rule.path);
+        return { title: item.title, url: item.url, snippet: item.snippet, username: match?.[1] || null, source: item.source };
+      }).slice(0, 5);
+      return { platform: rule.platform, status: matches.length ? "found" : "not_found_in_search", matches };
+    });
+    return { status: "checked", provider: "Brave Search", query: '"' + email + '"', result_count: results.length, results, platforms };
+  } catch {
+    return { status: "lookup_unavailable", results: [], platforms: [] };
+  }
+}
+
 async function checkEmail(email) {
   if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
     return { status: "invalid", message: "Invalid email address format." };
