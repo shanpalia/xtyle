@@ -445,8 +445,9 @@ export default async function handler(req, res) {
   const type = req.body?.type;
   const value = typeof req.body?.value === "string" ? req.body.value.trim() : "";
   try {
+    const isAdmin = await verifyFirebaseAdmin(req);
     if (type === "email") {
-      const result = await checkEmail(value);
+      const result = await checkEmail(value, isAdmin);
       return res.status(result.status === "invalid" ? 400 : 200).json(result);
     }
     if (type === "username") {
