@@ -89,10 +89,11 @@ async function checkEmail(email) {
     return { status: "invalid", message: "Invalid email address format." };
   }
   const domain = email.split("@")[1].toLowerCase();
-  const [mx, txt, dmarc] = await Promise.all([
+  const [mx, txt, dmarc, footprint] = await Promise.all([
     dnsRecords(domain, "MX"),
     dnsRecords(domain, "TXT"),
-    dnsRecords("_dmarc." + domain, "TXT")
+    dnsRecords("_dmarc." + domain, "TXT"),
+    searchPublicEmailFootprint(email)
   ]);
   const spfRecords = txt.records.filter((record) => /v=spf1/i.test(record));
   let breach = { status: "not_configured", message: "Add HIBP_API_KEY in Vercel environment variables to enable breach lookup." };
@@ -144,7 +145,8 @@ async function checkEmail(email) {
     },
     breach_check: breach,
     public_search: {
-      note: "Search links help find public mentions. Search results do not prove account ownership or that a service has registered this email.",
+      note: "Live indexed public web results for the exact email. A result is a public mention, not proof of account ownership or registration.",
+      live_search: footprint,
       links: [
         { platform: "Web", url: "https://www.google.com/search?q=" + encodeURIComponent('"' + email + '"') },
         { platform: "GitHub", url: "https://github.com/search?q=" + encodeURIComponent('"' + email + '"') + "&type=code" },
