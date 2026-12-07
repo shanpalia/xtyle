@@ -119,7 +119,27 @@ async function searchPublicEmailFootprint(email, isAdmin = false) {
     { platform: "X", hosts: ["x.com","www.x.com","twitter.com","www.twitter.com"], path: /^\/([^/?#]+)/i, skip: ["search","i","intent","home","explore"] },
     { platform: "TikTok", hosts: ["tiktok.com","www.tiktok.com"], path: /^\/@([^/?#]+)/i, skip: [] },
     { platform: "YouTube", hosts: ["youtube.com","www.youtube.com","m.youtube.com"], path: /^\/@([^/?#]+)/i, skip: ["results","feed","watch","shorts"] },
-    { platform: "Reddit", hosts: ["reddit.com","www.reddit.com","old.reddit.com"], path: /^\/(?:user|u)\/([^/?#]+)/i, skip: [] }
+    { platform: "Reddit", hosts: ["reddit.com","www.reddit.com","old.reddit.com"], path: /^\/(?:user|u)\/([^/?#]+)/i, skip: [] },
+    { platform: "LinkedIn", hosts: ["linkedin.com","www.linkedin.com"], path: /^\/in\/([^/?#]+)/i, skip: [] },
+    { platform: "Pinterest", hosts: ["pinterest.com","www.pinterest.com"], path: /^\/([^/?#]+)/i, skip: ["pin","search","ideas","today"] },
+    { platform: "Threads", hosts: ["threads.net","www.threads.net"], path: /^\/@([^/?#]+)/i, skip: [] },
+    { platform: "Snapchat", hosts: ["snapchat.com","www.snapchat.com"], path: /^\/add\/([^/?#]+)/i, skip: [] },
+    { platform: "Telegram", hosts: ["t.me","telegram.me"], path: /^\/([^/?#]+)/i, skip: ["s","share","joinchat","proxy"] },
+    { platform: "Medium", hosts: ["medium.com","www.medium.com"], path: /^\/@([^/?#]+)/i, skip: [] },
+    { platform: "Quora", hosts: ["quora.com","www.quora.com"], path: /^\/profile\/([^/?#]+)/i, skip: [] },
+    { platform: "Twitch", hosts: ["twitch.tv","www.twitch.tv"], path: /^\/([^/?#]+)/i, skip: ["directory","videos","downloads","settings"] },
+    { platform: "GitLab", hosts: ["gitlab.com","www.gitlab.com"], path: /^\/([^/?#]+)/i, skip: ["explore","users","groups","help","search"] },
+    { platform: "Behance", hosts: ["behance.net","www.behance.net"], path: /^\/([^/?#]+)/i, skip: ["search","gallery"] },
+    { platform: "Dribbble", hosts: ["dribbble.com","www.dribbble.com"], path: /^\/([^/?#]+)/i, skip: ["shots","search","jobs"] },
+    { platform: "Bluesky", hosts: ["bsky.app"], path: /^\/profile\/([^/?#]+)/i, skip: [] },
+    { platform: "Vimeo", hosts: ["vimeo.com","www.vimeo.com"], path: /^\/([^/?#]+)/i, skip: ["search","categories","channels"] },
+    { platform: "SoundCloud", hosts: ["soundcloud.com","www.soundcloud.com"], path: /^\/([^/?#]+)/i, skip: ["discover","search","charts","stream"] },
+    { platform: "Flickr", hosts: ["flickr.com","www.flickr.com"], path: /^\/people\/([^/?#]+)/i, skip: [] },
+    { platform: "Patreon", hosts: ["patreon.com","www.patreon.com"], path: /^\/([^/?#]+)/i, skip: ["login","sign-up","explore","posts"] },
+    { platform: "Substack", hosts: ["substack.com"], path: /^\/([^/?#]+)/i, skip: ["search","subscribe"] },
+    { platform: "Dev.to", hosts: ["dev.to"], path: /^\/([^/?#]+)/i, skip: ["tags","top","pod","readinglist"] },
+    { platform: "CodePen", hosts: ["codepen.io","www.codepen.io"], path: /^\/([^/?#]+)/i, skip: ["search","pen","collection"] },
+    { platform: "Product Hunt", hosts: ["producthunt.com","www.producthunt.com"], path: /^\/@([^/?#]+)/i, skip: [] }
   ];
 
   const attempts = [];
