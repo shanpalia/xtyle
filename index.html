@@ -110,6 +110,10 @@
       gap: 16px;
     }
 
+.brand-logo { display:inline-flex; align-items:center; gap:10px; }
+    .brand-icon { display:block; width:38px; height:38px; flex:0 0 38px; border-radius:10px; }
+    .brand-wordmark { display:inline; }
+
     .brand-block { display:flex; flex-direction:column; align-items:flex-start; gap:2px; min-width:0; }
     .brand-byline { color:var(--text-muted); font-family:var(--font-mono); font-size:0.62rem; font-weight:600; letter-spacing:0.12em; text-transform:uppercase; }
     .footer-brand strong { color:var(--neon-green); font-family:var(--font-mono); letter-spacing:0.08em; }
@@ -1744,7 +1748,7 @@ html{color-scheme:light}body{background:#f5f7fb!important;color:var(--text-prima
        ======================================================================== -->
   <header class="site-header">
     <div class="header-inner">
-      <div class="brand-block"><a href="#" class="brand-logo" aria-label="Xtyle Home">Xtyle <span>CHECK</span></a><span class="brand-byline">By PaliaAPK HUB · Developed by ShanPalia</span></div>
+      <div class="brand-block"><a href="#" class="brand-logo" aria-label="Xtyle Home"><img class="brand-icon" src="/xtyle-icon.svg" alt="Xtyle icon" width="38" height="38" /> <span class="brand-wordmark">Xtyle <span>CHECK</span></span></a><span class="brand-byline">By PaliaAPK HUB · Developed by ShanPalia</span></div>
       <div class="status-indicator" role="status" aria-live="polite">
         <span class="status-dot" aria-hidden="true"></span>
         <span>System Active</span>
