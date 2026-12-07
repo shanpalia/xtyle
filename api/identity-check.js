@@ -280,7 +280,15 @@ async function checkThreat(input) {
       const result = await checkUsername(value);
       return res.status(result.status === "invalid" ? 400 : 200).json(result);
     }
-    return res.status(400).json({ error: true, status: "invalid", message: "Choose email or username." });
+    if (type === "website") {
+      const result = await checkWebsite(value);
+      return res.status(result.status === "invalid" ? 400 : 200).json(result);
+    }
+    if (type === "threat") {
+      const result = await checkThreat(value);
+      return res.status(result.status === "invalid" ? 400 : 200).json(result);
+    }
+    return res.status(400).json({ error: true, status: "invalid", message: "Unsupported check type. Choose email, username, website or threat." });
   } catch {
     return res.status(502).json({ error: true, status: "lookup_failed", message: "Public lookup service is temporarily unavailable. Please try again." });
   }
