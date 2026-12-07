@@ -2172,6 +2172,15 @@ html{color-scheme:light}body{background:#f5f7fb!important;color:var(--text-prima
             '<a href="' + escapeHtml(item.url) + '" target="_blank" rel="noopener noreferrer">' +
             escapeHtml(item.platform) + " — Open public search</a>"
           ).join("");
+          const socialNames = ["GitHub", "Facebook public pages", "Instagram public pages", "X public posts", "TikTok public pages", "YouTube public pages", "Reddit public posts"];
+          const socialCards = socialNames.map((name) => {
+            const item = links.find((entry) => entry.platform === name);
+            const label = name.replace(" public pages", "").replace(" public posts", "");
+            return '<a class="email-summary-card" style="display:block;text-decoration:none;color:inherit" href="' + (item ? escapeHtml(item.url) : "#") + '" target="_blank" rel="noopener noreferrer" ' + (item ? "" : 'aria-disabled="true"') + '>' +
+              '<span class="email-card-label">' + escapeHtml(label) + '</span>' +
+              '<div class="email-card-value email-status-warn">Not Checked</div>' +
+              '<span class="email-card-note">' + (item ? "Open public search results ↗" : "Search link unavailable") + '</span></a>';
+          }).join("");
           terminalBody.innerHTML =
             '<div class="terminal-state fade-enter">' +
               '<h3 class="email-result-heading">Email Scan Summary</h3>' +
@@ -2182,6 +2191,9 @@ html{color-scheme:light}body{background:#f5f7fb!important;color:var(--text-prima
                 '<details class="email-summary-card"><summary><span class="email-card-label">Breach Check</span><span class="email-card-value ' + statusClass(breach.status) + '">' + escapeHtml((breach.status || "not_checked").replace(/_/g," ")) + '</span><span class="email-card-note">Have I Been Pwned</span></summary><div class="email-card-detail">' + escapeHtml(breach.message || (typeof breach.count === "number" ? breach.count + " known breach records returned." : "No additional breach details.")) + '</div></details>' +
                 '<details class="email-summary-card"><summary><span class="email-card-label">Public Footprint</span><span class="email-card-value">' + links.length + ' Search Sources</span><span class="email-card-note">Open public search links</span></summary><div class="email-card-detail">' + searchLinks + '<p>Search results do not prove account ownership or service registration.</p></div></details>' +
               '</div>' +
+              '<h3 class="email-result-heading" style="margin-top:20px">Social Platform Footprint</h3>' +
+              '<p class="email-card-note" style="margin-bottom:12px">These are public search shortcuts, not verified account matches. Open a card to search the exact email on that platform.</p>' +
+              '<div class="email-summary">' + socialCards + '</div>' +
               '<details class="email-summary-card"><summary><span class="email-card-label">Full Technical JSON</span><span class="email-card-note">Tap to expand raw scan response</span></summary><div class="email-card-detail"><pre class="json-output"><code>' + highlightJson(data) + '</code></pre></div></details>' +
             '</div>';
           return;
