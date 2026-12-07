@@ -1764,8 +1764,8 @@ html{color-scheme:light}body{background:#f5f7fb!important;color:var(--text-prima
     <section class="panel input-panel" aria-labelledby="scanner-heading">
       <div>
         <div class="panel-header">
-          <h1 id="scanner-heading">Mobile Number Safety Check</h1>
-          <p>Check Indian mobile-number format locally. This tool does not identify people or reveal private subscriber data.</p>
+          <h1 id="scanner-heading">Xtyle Public OSINT Scanner</h1>
+          <p>Search public digital footprints, domain records and threat feeds. Public information only — no private account access.</p>
         </div>
 
         <form id="osintForm" class="scan-form" novalidate style="margin-top: 22px;">
@@ -1773,7 +1773,9 @@ html{color-scheme:light}body{background:#f5f7fb!important;color:var(--text-prima
           <select id="lookupMode" class="mode-select" aria-label="Choose what to check">
             <option value="phone">Mobile number</option>
             <option value="email">Email address</option>
-            <option value="username">Username</option>
+            <option value="username">Social Username Finder</option>
+            <option value="website">Website Intelligence</option>
+            <option value="threat">Scam &amp; Threat Check</option>
           </select>
           <label for="phoneInput" class="field-label">
             <span id="inputLabelText">Mobile Number</span>
@@ -1987,10 +1989,18 @@ html{color-scheme:light}body{background:#f5f7fb!important;color:var(--text-prima
           digitCounter.textContent = raw.length + " / 254 characters";
           phoneInput.placeholder = "name@example.com"; phoneInput.inputMode = "email";
           inputLabelText.textContent = "Email Address";
-        } else {
+        } else if (mode === "username") {
           digitCounter.textContent = raw.length + " / 30 characters";
           phoneInput.placeholder = "Enter public username (without @)";
-          phoneInput.inputMode = "text"; inputLabelText.textContent = "Username";
+          phoneInput.inputMode = "text"; inputLabelText.textContent = "Public Username";
+        } else if (mode === "website") {
+          digitCounter.textContent = raw.length + " / 253 characters";
+          phoneInput.placeholder = "example.com or https://example.com";
+          phoneInput.inputMode = "url"; inputLabelText.textContent = "Website / Domain";
+        } else {
+          digitCounter.textContent = raw.length + " / 2048 characters";
+          phoneInput.placeholder = "Public URL, domain or MD5 / SHA hash";
+          phoneInput.inputMode = "url"; inputLabelText.textContent = "Threat Indicator";
         }
         clearInputBtn.classList.toggle("visible", raw.length > 0);
       }
@@ -2059,7 +2069,7 @@ html{color-scheme:light}body{background:#f5f7fb!important;color:var(--text-prima
         scanBtn.disabled = loading;
         scanBtn.classList.toggle("loading", loading);
         scanIcon.style.display = loading ? "none" : "inline-block";
-        scanBtnText.textContent = loading ? "Checking..." : "Check Number";
+        scanBtnText.textContent = loading ? "Checking..." : "Run Public Check";
 
         if (!loading) {
           stopLoaderTimers();
@@ -2089,17 +2099,17 @@ html{color-scheme:light}body{background:#f5f7fb!important;color:var(--text-prima
                   '<span class="osint-loader-title">OPEN SOURCE INTELLIGENCE SCAN</span>' +
                   '<span class="osint-timer" id="osintElapsed">0.0s</span>' +
                 "</div>" +
-                '<div class="osint-target-line">Number Format: <strong>' + escapeHtml(targetNumber) + "</strong></div>" +
+                '<div class="osint-target-line">Public OSINT target: <strong>' + escapeHtml(targetNumber) + "</strong></div>" +
                 '<div class="osint-progress-track" aria-hidden="true">' +
                   '<div class="osint-progress-fill" id="osintProgressFill"></div>' +
                 "</div>" +
               "</div>" +
             "</div>" +
             '<div class="osint-stages">' +
-              '<div class="osint-stage running" id="osintStage1"><span class="stage-glyph" aria-hidden="true"></span><span>Resolving telecom &amp; circle routing</span></div>' +
-              '<div class="osint-stage" id="osintStage2"><span class="stage-glyph" aria-hidden="true">·</span><span>Querying intelligence nodes</span></div>' +
-              '<div class="osint-stage" id="osintStage3"><span class="stage-glyph" aria-hidden="true">·</span><span>Validating Indian mobile-number format</span></div>' +
-              '<div class="osint-stage" id="osintStage4"><span class="stage-glyph" aria-hidden="true">·</span><span>Formatting JSON intelligence</span></div>' +
+              '<div class="osint-stage running" id="osintStage1"><span class="stage-glyph" aria-hidden="true"></span><span>Preparing public-source query</span></div>' +
+              '<div class="osint-stage" id="osintStage2"><span class="stage-glyph" aria-hidden="true">·</span><span>Checking public data sources</span></div>' +
+              '<div class="osint-stage" id="osintStage3"><span class="stage-glyph" aria-hidden="true">·</span><span>Reviewing public records</span></div>' +
+              '<div class="osint-stage" id="osintStage4"><span class="stage-glyph" aria-hidden="true">·</span><span>Building verified result summary</span></div>' +
             "</div>" +
             '<div class="json-skeleton-box" aria-hidden="true">' +
               '<div class="skeleton-row"><div class="skeleton-key" style="width: 74px;"></div><div class="skeleton-val" style="width: 140px;"></div></div>' +
@@ -2311,11 +2321,15 @@ html{color-scheme:light}body{background:#f5f7fb!important;color:var(--text-prima
         const mode = lookupMode.value, value = phoneInput.value.trim();
         const valid = mode === "phone" ? /^[6-9]\d{9}$/.test(value)
           : mode === "email" ? /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value)
-          : /^[A-Za-z0-9._-]{3,30}$/.test(value);
+          : mode === "username" ? /^@?[A-Za-z0-9._-]{3,30}$/.test(value)
+          : mode === "website" ? value.length <= 253 && /^[a-zA-Z0-9.-]+(?:\.[a-zA-Z]{2,})(?::\d+)?(?:\/[^\s]*)?$/.test(value.replace(/^https?:\/\//i, ""))
+          : value.length <= 2048 && (/^(?:[a-f0-9]{32}|[a-f0-9]{40}|[a-f0-9]{64})$/i.test(value) || /^[a-zA-Z0-9.-]+(?:\.[a-zA-Z]{2,})(?::\d+)?(?:\/[^\s]*)?$/.test(value.replace(/^https?:\/\//i, "")));
         if (!valid) {
           setValidationError(mode === "phone" ? "Enter a valid 10-digit Indian mobile number."
             : mode === "email" ? "Enter a valid email address format."
-            : "Username must be 3–30 characters: letters, numbers, dot, underscore or hyphen.");
+            : mode === "username" ? "Username must be 3–30 characters: letters, numbers, dot, underscore or hyphen."
+            : mode === "website" ? "Enter a valid public website domain or URL."
+            : "Enter a public URL, domain or 32/40/64-character hash.");
           phoneInput.focus(); return;
         }
         setValidationError(""); executeScan(value, mode);
