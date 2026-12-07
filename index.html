@@ -2176,8 +2176,19 @@ html{color-scheme:light}body{background:#f5f7fb!important;color:var(--text-prima
           const socialCards = socialNames.map((name) => {
             const item = links.find((entry) => entry.platform === name);
             const label = name.replace(" public pages", "").replace(" public posts", "");
+            const iconMap = {
+              "GitHub": ["GH", "#ffffff", "#171717"],
+              "Facebook public pages": ["f", "#ffffff", "#1877F2"],
+              "Instagram public pages": ["◎", "#ffffff", "#C13584"],
+              "X public posts": ["𝕏", "#ffffff", "#111111"],
+              "TikTok public pages": ["♪", "#ffffff", "#111111"],
+              "YouTube public pages": ["▶", "#ffffff", "#FF0033"],
+              "Reddit public posts": ["r/", "#ffffff", "#FF4500"]
+            };
+            const icon = iconMap[name] || ["•", "#ffffff", "#475569"];
             return '<a class="email-summary-card" style="display:block;text-decoration:none;color:inherit" href="' + (item ? escapeHtml(item.url) : "#") + '" target="_blank" rel="noopener noreferrer" ' + (item ? "" : 'aria-disabled="true"') + '>' +
-              '<span class="email-card-label">' + escapeHtml(label) + '</span>' +
+              '<span style="display:inline-flex;width:38px;height:38px;align-items:center;justify-content:center;border-radius:11px;background:' + icon[2] + ';color:' + icon[1] + ';font-size:19px;font-weight:800;margin-bottom:10px">' + icon[0] + '</span>' +
+              '<span class="email-card-label" style="display:block">' + escapeHtml(label) + '</span>' +
               '<div class="email-card-value email-status-warn">Not Checked</div>' +
               '<span class="email-card-note">' + (item ? "Open public search results ↗" : "Search link unavailable") + '</span></a>';
           }).join("");
