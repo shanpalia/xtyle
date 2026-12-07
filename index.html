@@ -1765,9 +1765,14 @@ html{color-scheme:light}body{background:#f5f7fb!important;color:var(--text-prima
   <header class="site-header">
     <div class="header-inner">
       <div class="brand-block"><a href="#" class="brand-logo" aria-label="Xtyle Home"><img class="brand-icon" src="/xtyle-icon.svg" alt="Xtyle icon" width="38" height="38" /> <span class="brand-wordmark">Xtyle <span>CHECK</span></span></a><span class="brand-byline">By PaliaAPK HUB · Developed by ShanPalia</span></div>
-      <div class="status-indicator" role="status" aria-live="polite">
-        <span class="status-dot" aria-hidden="true"></span>
-        <span>System Active</span>
+      <div class="header-account" aria-label="Account session">
+        <div class="header-account-meta">
+          <span id="xtyle-auth-status">Guest mode</span>
+          <small id="xtyle-auth-email">Sign in to start a secure session</small>
+        </div>
+        <button id="xtyle-google-login" class="header-auth-button" type="button">Continue with Google</button>
+        <button id="xtyle-logout" class="header-auth-button header-logout" type="button" hidden>Sign out</button>
+        <span class="status-indicator" role="status" aria-live="polite"><span class="status-dot" aria-hidden="true"></span><span>System Active</span></span>
       </div>
     </div>
   </header>
@@ -1926,6 +1931,23 @@ html{color-scheme:light}body{background:#f5f7fb!important;color:var(--text-prima
     .footer-credit{display:flex;flex-wrap:wrap;gap:10px 22px;justify-content:space-between;color:#64748b;font-size:12px}
     .footer-credit strong{color:#0f766e}@media(max-width:600px){.footer-credit{flex-direction:column;gap:7px}}
 
+    .header-account{display:flex;align-items:center;justify-content:flex-end;gap:12px;min-width:0}
+    .header-account-meta{display:flex;flex-direction:column;align-items:flex-end;gap:3px;min-width:0}
+    #xtyle-auth-status{font:700 12px var(--font-sans);color:#0f766e}
+    #xtyle-auth-email{font:500 10px var(--font-sans);color:#64748b;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .header-auth-button{border:1px solid #b8dcd2;border-radius:999px;padding:9px 15px;background:#fff;color:#0f766e;font:700 12px var(--font-sans);cursor:pointer;white-space:nowrap}
+    .header-auth-button:hover{background:#ecfdf5}
+    .header-logout{background:#0f172a;color:#fff;border-color:#0f172a}
+    .header-logout:hover{background:#1e293b}
+    @media(max-width:600px){
+      .header-inner{padding:12px 12px!important;min-height:72px;gap:8px}
+      .header-account{gap:6px;flex-wrap:wrap}
+      .header-account-meta{display:none}
+      .header-auth-button{padding:8px 10px;font-size:10px}
+      .status-indicator{display:none}
+      .brand-byline{font-size:7px;letter-spacing:.02em}
+      .brand-logo{font-size:.9rem}
+    }
     /* Xtyle brand treatment: visible ownership in both header and footer */
     .site-header {
       background:linear-gradient(110deg,rgba(255,255,255,.98),rgba(240,253,250,.97));
@@ -2003,19 +2025,14 @@ html{color-scheme:light}body{background:#f5f7fb!important;color:var(--text-prima
     </div>
   </div>
 
-  <div id="xtyle-auth" style="position:fixed;z-index:1000;top:12px;right:14px;display:flex;align-items:center;gap:8px;font:600 12px Outfit,sans-serif">
-    <span id="xtyle-auth-status" style="color:#64748b">Guest mode</span>
-    <button id="xtyle-google-login" type="button" style="border:1px solid #cbd5e1;border-radius:999px;padding:9px 13px;background:#fff;color:#172033;font:600 12px Outfit,sans-serif;cursor:pointer">Continue with Google</button>
-    <button id="xtyle-logout" type="button" hidden style="border:1px solid #cbd5e1;border-radius:999px;padding:9px 13px;background:#fff;color:#172033;font:600 12px Outfit,sans-serif;cursor:pointer">Sign out</button>
-  </div>
-  <style>@media(max-width:600px){#xtyle-auth{top:8px;right:8px}#xtyle-auth-status{display:none}.site-header .header-inner{padding-top:54px}}</style>
+
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
     import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
     const firebaseConfig = { apiKey:"AIzaSyCn7GUkOaFO4l0x1zM5mwW4hFkW2ISxR10", authDomain:"shanpalia-apk-hub.firebaseapp.com", projectId:"shanpalia-apk-hub", storageBucket:"shanpalia-apk-hub.firebasestorage.app", messagingSenderId:"270953807883", appId:"1:270953807883:web:c900f4409938f16477870e", measurementId:"G-7BMQEGPY8C" };
     const auth = getAuth(initializeApp(firebaseConfig));
     const provider = new GoogleAuthProvider();
-    const loginBtn=document.getElementById("xtyle-google-login"), logoutBtn=document.getElementById("xtyle-logout"), statusEl=document.getElementById("xtyle-auth-status");
+    const loginBtn=document.getElementById("xtyle-google-login"), logoutBtn=document.getElementById("xtyle-logout"), statusEl=document.getElementById("xtyle-auth-status"), emailEl=document.getElementById("xtyle-auth-email");
     const gate=document.getElementById("xtyle-login-gate"), gateBtn=document.getElementById("xtyle-gate-login"), gateMessage=document.getElementById("xtyle-gate-message");
     document.getElementById("footerYear").textContent=new Date().getFullYear();
     async function startGoogleLogin(button) {
@@ -2031,9 +2048,10 @@ html{color-scheme:light}body{background:#f5f7fb!important;color:var(--text-prima
     window.xtyleGetIdToken = async () => auth.currentUser ? await auth.currentUser.getIdToken() : null;
     getRedirectResult(auth).catch(error => { statusEl.textContent=error.message || "Google login failed"; });
     onAuthStateChanged(auth,user => {
-      if (!user) { document.body.classList.add("auth-pending"); gate.hidden=false; statusEl.textContent="Guest mode"; loginBtn.hidden=false; logoutBtn.hidden=true; window.xtyleIsAdmin=false; return; }
+      if (!user) { document.body.classList.add("auth-pending"); gate.hidden=false; statusEl.textContent="Guest mode"; emailEl.textContent="Sign in to start a secure session"; loginBtn.hidden=false; logoutBtn.hidden=true; window.xtyleIsAdmin=false; return; }
       const admin=user.uid==="HejgQfydLNaJyIqGP8ZDAvkP9jT2";
-      document.body.classList.remove("auth-pending"); gate.hidden=true; statusEl.textContent=admin ? "Admin: "+(user.displayName || user.email) : "Signed in";
+      document.body.classList.remove("auth-pending"); gate.hidden=true; statusEl.textContent=admin ? "ADMIN SESSION" : "SIGNED IN";
+      emailEl.textContent=(user.displayName || user.email || "Google account") + (admin ? " · Administrator" : " · Secure session");
       loginBtn.hidden=true; logoutBtn.hidden=false; window.xtyleIsAdmin=admin;
     });
     loginBtn.addEventListener("click",()=>startGoogleLogin(loginBtn));
