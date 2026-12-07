@@ -26,6 +26,15 @@ async function dnsRecords(name, type) {
   }
 }
 
+function containsExactEmail(value, email) {
+  const target = String(email || "").trim().toLowerCase();
+  if (!target) return false;
+  const text = String(value || "").toLowerCase();
+  let decoded = text;
+  try { decoded = decodeURIComponent(text); } catch {}
+  return text.includes(target) || decoded.includes(target);
+}
+
 async function searchPublicEmailFootprint(email, isAdmin = false) {
   // Providers are tried sequentially. Only configured keys are used; no key is exposed to clients.
   const query = '"' + email + '"';
@@ -158,7 +167,10 @@ async function searchPublicEmailFootprint(email, isAdmin = false) {
           snippet: String(result.getSnippet(item) || "").slice(0, 500),
           source: (() => { try { return new URL(url).hostname; } catch { return ""; } })()
         };
-      }).filter((item) => /^https?:\/\//i.test(item.url)).slice(0, 20);
+      }).filter((item) =>
+        /^https?:\/\//i.test(item.url) &&
+        [item.title, item.snippet, item.url].some((value) => containsExactEmail(value, email))
+      ).slice(0, 20);
 
       const platforms = platformRules.map((rule) => {
         const matches = results.filter((item) => {
@@ -254,7 +266,7 @@ async function checkEmail(email, isAdmin = false) {
     },
     breach_check: breach,
     public_search: {
-      note: "Only results whose indexed title, snippet, or URL contains the exact email are listed as email-linked public mentions. This still does not prove account ownership or registration.",
+      note: "Only results whose title, snippet, or URL contains the exact full email address are displayed. Search-engine matches that do not contain the exact address are discarded. This does not prove account ownership or registration.",
       live_search: footprint,
       links: [
         { platform: "Web", url: "https://www.google.com/search?q=" + encodeURIComponent('"' + email + '"') },
