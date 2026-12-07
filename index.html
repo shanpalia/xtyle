@@ -2341,7 +2341,7 @@ html{color-scheme:light}body{background:#f5f7fb!important;color:var(--text-prima
             { name: "YouTube", icon: "▶", color: "#FF0033" },
             { name: "Reddit", icon: "r/", color: "#FF4500" }
           ];
-          const discoveredPlatformNames = [...new Set(livePlatforms.map((item) => item.platform).filter(Boolean))];
+          const discoveredPlatformNames = [...new Set(livePlatforms.filter((item) => (item.matches || []).length > 0).map((item) => item.platform).filter(Boolean))];
           const allPlatformMeta = [
             ...platformMeta,
             ...discoveredPlatformNames
