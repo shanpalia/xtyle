@@ -2156,7 +2156,7 @@ html{color-scheme:light}body{background:#f5f7fb!important;color:var(--text-prima
       /**
        * Executes the GET request to the Number Check API endpoint.
        */
-      async function executeScan(number) {
+      async function executeScan(number, mode) {
         setLoadingState(true, number);
 
         const controller = new AbortController();
