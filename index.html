@@ -2215,9 +2215,10 @@ html{color-scheme:light}body{background:#f5f7fb!important;color:var(--text-prima
           }
 
           if (!response.ok) {
-            const apiErrorMessage =
-              (parsedData && (parsedData.error || parsedData.message)) ||
-              "API responded with HTTP status " + response.status + ".";
+            const rawError = parsedData && (parsedData.message || parsedData.error);
+            const apiErrorMessage = typeof rawError === "string" ? rawError
+              : rawError && typeof rawError === "object" ? (rawError.message || JSON.stringify(rawError))
+              : "API responded with HTTP status " + response.status + ".";
             throw new Error(apiErrorMessage);
           }
 
@@ -2249,7 +2250,9 @@ html{color-scheme:light}body{background:#f5f7fb!important;color:var(--text-prima
           } else {
             renderErrorResult(
               "Check Failed",
-              (err && err.message) ? err.message : "Unable to reach the Number Check endpoint. Check network or CORS policy.",
+              (err && typeof err.message === "string" && err.message) ? err.message
+                : (err && typeof err === "object") ? JSON.stringify(err)
+                : "Unable to reach the Xtyle API. Check network or deployment configuration.",
               number
             );
           }
