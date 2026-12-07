@@ -181,13 +181,13 @@ async function checkWebsite(input) {
   if (!["http:", "https:"].includes(parsed.protocol) || !parsed.hostname || parsed.username || parsed.password) {
     return { status: "invalid", message: "Enter a valid public HTTP/HTTPS website." };
   }
-  const host = parsed.hostname.toLowerCase().replace(/\\.$/, "");
+  const host = parsed.hostname.toLowerCase().replace(/\.$/, "");
   if (host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") ||
-      /^(127\\.|10\\.|192\\.168\\.|169\\.254\\.|0\\.)/.test(host) ||
-      /^172\\.(1[6-9]|2[0-9]|3[0-1])\\./.test(host) || host.includes(":")) {
+      /^(127\.|10\.|192\.168\.|169\.254\.|0\.)/.test(host) ||
+      /^172\.(1[6-9]|2[0-9]|3[0-1])\./.test(host) || host.includes(":")) {
     return { status: "invalid", message: "Private or local network targets are not accepted." };
   }
-  const domain = host.replace(/^www\\./, "");
+  const domain = host.replace(/^www\./, "");
   const [a, aaaa, mx, txt, ns, rdap] = await Promise.all([
     dnsRecords(domain, "A"), dnsRecords(domain, "AAAA"), dnsRecords(domain, "MX"),
     dnsRecords(domain, "TXT"), dnsRecords(domain, "NS"),
@@ -227,7 +227,7 @@ async function checkThreat(input) {
       const parsed = new URL(value.includes("://") ? value : "https://" + value);
       if (!["http:", "https:"].includes(parsed.protocol) || !parsed.hostname || parsed.username || parsed.password) throw new Error("invalid");
       const host = parsed.hostname.toLowerCase();
-      if (host === "localhost" || host.endsWith(".local") || /^(127\\.|10\\.|192\\.168\\.|169\\.254\\.)/.test(host)) throw new Error("private");
+      if (host === "localhost" || host.endsWith(".local") || /^(127\.|10\.|192\.168\.|169\.254\.)/.test(host)) throw new Error("private");
       kind = parsed.pathname === "/" && !parsed.search ? "domain" : "url";
       normalized = parsed.href;
     } catch {
@@ -264,7 +264,8 @@ async function checkThreat(input) {
     checked_at: new Date().toISOString()
   };
 }
-\nexport default async function handler(req, res) {
+
+export default async function handler(req, res) {
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
     return res.status(405).json({ error: true, message: "Method not allowed" });
