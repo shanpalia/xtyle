@@ -1731,7 +1731,7 @@ html{color-scheme:light}body{background:#f5f7fb!important;color:var(--text-prima
 
       <div class="boot-logs" aria-live="polite">
         <div id="bootLog1" class="boot-log-item">&gt; Loading Xtyle validation engine...</div>
-        <div id="bootLog2" class="boot-log-item">&gt; Loading local number validation...</div>
+        <div id="bootLog2" class="boot-log-item">&gt; Loading public OSINT modules...</div>
         <div id="bootLog3" class="boot-log-item">&gt; Initializing JSON intelligence parser &amp; syntax engine...</div>
         <div id="bootLog4" class="boot-log-item">&gt; Privacy mode active. Launching Xtyle...</div>
       </div>
@@ -1789,7 +1789,7 @@ html{color-scheme:light}body{background:#f5f7fb!important;color:var(--text-prima
               class="number-input"
               inputmode="numeric"
               autocomplete="off"
-              maxlength="254"
+              maxlength="2048"
               placeholder="Enter 10-digit Indian mobile number"
               aria-describedby="validationMsg"
               required
@@ -2351,7 +2351,7 @@ html{color-scheme:light}body{background:#f5f7fb!important;color:var(--text-prima
       const bootLogs = [
         { el: document.getElementById("bootLog1"), pct: 25, text: "Loading Xtyle validation engine..." },
         { el: document.getElementById("bootLog2"), pct: 55, text: "Loading local number validation..." },
-        { el: document.getElementById("bootLog3"), pct: 84, text: "Preparing the validation result..." },
+        { el: document.getElementById("bootLog3"), pct: 84, text: "Preparing public-source result engine..." },
         { el: document.getElementById("bootLog4"), pct: 100, text: "Xtyle Ready" }
       ];
 
