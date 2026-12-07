@@ -414,13 +414,12 @@ async function checkThreat(input) {
 }
 
 
-async function verifyFirebaseAdmin(req) {
+async function verifyFirebaseUser(req) {
   const authorization = req.headers?.authorization || "";
   const match = authorization.match(/^Bearer\s+(.+)$/i);
   if (!match) return false;
   const apiKey = process.env.FIREBASE_WEB_API_KEY;
-  const allowedUids = (process.env.ADMIN_UIDS || "").split(",").map((x) => x.trim()).filter(Boolean);
-  if (!apiKey || !allowedUids.length) return false;
+  if (!apiKey) return null;
   try {
     const response = await fetch("https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=" + encodeURIComponent(apiKey), {
       method: "POST",
@@ -431,7 +430,7 @@ async function verifyFirebaseAdmin(req) {
     if (!response.ok) return false;
     const data = await response.json();
     const uid = data.users?.[0]?.localId;
-    return Boolean(uid && allowedUids.includes(uid));
+    return uid || null;
   } catch {
     return false;
   }
@@ -445,7 +444,10 @@ export default async function handler(req, res) {
   const type = req.body?.type;
   const value = typeof req.body?.value === "string" ? req.body.value.trim() : "";
   try {
-    const isAdmin = await verifyFirebaseAdmin(req);
+    const authenticatedUid = await verifyFirebaseUser(req);
+    if (!authenticatedUid) return res.status(401).json({ error: true, status: "authentication_required", message: "Sign in with Google to use Xtyle." });
+    const allowedUids = (process.env.ADMIN_UIDS || "").split(",").map((x) => x.trim()).filter(Boolean);
+    const isAdmin = allowedUids.includes(authenticatedUid);
     if (type === "email") {
       const result = await checkEmail(value, isAdmin);
       return res.status(result.status === "invalid" ? 400 : 200).json(result);
