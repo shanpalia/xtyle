@@ -20,11 +20,12 @@ npm run dev
 Open http://localhost:3000.
 
 ## Deploy website to Vercel
-1. Import this repository in Vercel.
-2. Framework preset: Vite.
-3. Build command: `npm run build`.
-4. Output directory: `dist`.
-5. Deploy. No API keys are required for these privacy-first checks.
+1. Push this folder to a GitHub repository.
+2. Import the repository in Vercel.
+3. Framework preset: Vite.
+4. Build command: `npm run build`.
+5. Output directory: `dist`.
+6. Deploy. No API keys are required for these privacy-first checks.
 
 ## Android
 ```bash

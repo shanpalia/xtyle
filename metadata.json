@@ -1,0 +1,11 @@
+{
+  "name": "Xtyle",
+  "description": "Privacy-first Indian mobile number format checker.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "LOCAL_MOBILE_NUMBER_FORMAT_VALIDATION",
+    "PRIVACY_FIRST_NO_SUBSCRIBER_LOOKUP",
+    "INSTALLABLE_PWA",
+    "CAPACITOR_ANDROID_READY"
+  ]
+}

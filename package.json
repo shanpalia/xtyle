@@ -1,0 +1,33 @@
+{
+  "name": "xtyle-number-checker",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "engines": {
+    "node": ">=20.19.0"
+  },
+  "scripts": {
+    "dev": "tsx server.ts",
+    "start": "node --import tsx server.ts",
+    "build": "vite build",
+    "preview": "vite preview",
+    "lint": "tsc --noEmit",
+    "android:sync": "cap sync android",
+    "android:open": "cap open android",
+    "android:add": "cap add android"
+  },
+  "dependencies": {
+    "@capacitor/core": "^7.4.3",
+    "dotenv": "^17.2.3",
+    "express": "^4.21.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.4.3",
+    "@capacitor/android": "^7.4.3",
+    "@types/express": "^4.17.21",
+    "@types/node": "^22.14.0",
+    "tsx": "^4.21.0",
+    "typescript": "^5.8.3",
+    "vite": "^8.3.0"
+  }
+}
