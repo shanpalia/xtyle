@@ -2393,6 +2393,25 @@ html{color-scheme:light}body{background:#f5f7fb!important;color:var(--text-prima
               '<span class="email-card-note">' + (found ? matches.length + ' public result(s) · open source ↗' : configured ? 'Not found in indexed results' : 'Live search needs API configuration') + '</span></a>' +
               (details ? '<div class="email-card-detail">' + details + '</div>' : '') + '</div>';
           }).join("");
+          const discovery = live.public_username_discovery || {};
+          const discoveryPlatforms = discovery.platforms || [];
+          const discoveryCards = discoveryPlatforms.filter(item => (item.matches || []).length).map(item => {
+            const matches = item.matches || [];
+            const rows = matches.map(match =>
+              '<div style="margin-top:8px"><a href="' + escapeHtml(match.url) + '" target="_blank" rel="noopener noreferrer">' +
+              escapeHtml(match.title || match.url) + ' ↗</a>' +
+              '<div><strong>Username:</strong> @' + escapeHtml(match.username || "not extracted") + '</div>' +
+              '<div class="email-card-note">' + escapeHtml(match.source || "") + ' · Public profile, not verified as email owner</div></div>'
+            ).join("");
+            return '<div class="email-summary-card" style="display:block"><span class="email-card-label">' +
+              escapeHtml(item.platform) + '</span><div class="email-card-value email-status-good">Public profile found</div>' +
+              rows + '</div>';
+          }).join("");
+          const discoverySection =
+            '<h3 class="email-result-heading" style="margin-top:22px">Public Username Discovery</h3>' +
+            '<p class="email-card-note" style="margin-bottom:12px">Searches public profile pages using terms derived from the email address. These usernames are possible public results, not confirmed accounts of the email owner.</p>' +
+            (discoveryCards ? '<div class="email-summary">' + discoveryCards + '</div>' :
+              '<div class="email-summary-card"><div class="email-card-value email-status-muted">No public profile results returned</div><div class="email-card-note">Try a broader public search or provide a known display name/username for more accurate discovery.</div></div>');
           const liveResultLinks = (live.results || []).slice(0, 10).map((item) =>
             '<div style="margin:8px 0"><a href="' + escapeHtml(item.url) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(item.title || item.url) + ' ↗</a>' +
             '<div class="email-card-note">' + escapeHtml(item.source || "") + ' · ' + escapeHtml(item.snippet || "") + '</div></div>'
@@ -2410,6 +2429,7 @@ html{color-scheme:light}body{background:#f5f7fb!important;color:var(--text-prima
               '<h3 class="email-result-heading" style="margin-top:20px">Social Platform Footprint</h3>' +
               '<p class="email-card-note" style="margin-bottom:12px">A profile is listed here only when the indexed title, snippet, or URL contains this exact email address. A profile name or similar name alone is not treated as a match. “No exact public mention” does not prove an account does not exist.</p>' +
               '<div class="email-summary">' + socialCards + '</div>' +
+              discoverySection +
               '<details class="email-summary-card"><summary><span class="email-card-label">Full Technical JSON</span><span class="email-card-note">Tap to expand raw scan response</span></summary><div class="email-card-detail"><pre class="json-output"><code>' + highlightJson(data) + '</code></pre></div></details>' +
             '</div>';
           return;
