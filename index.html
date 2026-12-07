@@ -1057,7 +1057,9 @@
 
     @media (max-width: 900px) {
       .main-container {
-        grid-template-columns: 1fr;
+        width: 100%;
+        min-width: 0;
+        grid-template-columns: minmax(0, 1fr);
         padding: 24px 16px 36px;
         gap: 20px;
       }
@@ -2339,7 +2341,14 @@ html{color-scheme:light}body{background:#f5f7fb!important;color:var(--text-prima
             { name: "YouTube", icon: "▶", color: "#FF0033" },
             { name: "Reddit", icon: "r/", color: "#FF4500" }
           ];
-          const socialCards = platformMeta.map((meta) => {
+          const discoveredPlatformNames = [...new Set(livePlatforms.map((item) => item.platform).filter(Boolean))];
+          const allPlatformMeta = [
+            ...platformMeta,
+            ...discoveredPlatformNames
+              .filter((name) => !platformMeta.some((meta) => meta.name.toLowerCase() === name.toLowerCase()))
+              .map((name) => ({ name, icon: "↗", color: "#475569" }))
+          ];
+          const socialCards = allPlatformMeta.map((meta) => {
             const item = livePlatforms.find((entry) => entry.platform === meta.name);
             const matches = item?.matches || [];
             const found = matches.length > 0;
