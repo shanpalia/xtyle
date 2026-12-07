@@ -167,7 +167,98 @@ async function checkUsername(value) {
   };
 }
 
-export default async function handler(req, res) {
+
+async function checkWebsite(input) {
+  let parsed;
+  try { parsed = new URL(input.includes("://") ? input : "https://" + input); }
+  catch { return { status: "invalid", message: "Enter a valid public website domain or URL." }; }
+  if (!["http:", "https:"].includes(parsed.protocol) || !parsed.hostname || parsed.username || parsed.password) {
+    return { status: "invalid", message: "Enter a valid public HTTP/HTTPS website." };
+  }
+  const host = parsed.hostname.toLowerCase().replace(/\\.$/, "");
+  if (host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") ||
+      /^(127\\.|10\\.|192\\.168\\.|169\\.254\\.|0\\.)/.test(host) ||
+      /^172\\.(1[6-9]|2[0-9]|3[0-1])\\./.test(host) || host.includes(":")) {
+    return { status: "invalid", message: "Private or local network targets are not accepted." };
+  }
+  const domain = host.replace(/^www\\./, "");
+  const [a, aaaa, mx, txt, ns, rdap] = await Promise.all([
+    dnsRecords(domain, "A"), dnsRecords(domain, "AAAA"), dnsRecords(domain, "MX"),
+    dnsRecords(domain, "TXT"), dnsRecords(domain, "NS"),
+    (async () => {
+      try {
+        const response = await fetch("https://rdap.org/domain/" + encodeURIComponent(domain), { headers: { Accept: "application/rdap+json" }, signal: AbortSignal.timeout(8000) });
+        if (!response.ok) return { status: response.status === 404 ? "not_found" : "lookup_unavailable" };
+        const data = await response.json();
+        return { status: "found", ldhName: data.ldhName, handle: data.handle, events: (data.events || []).slice(0, 5), nameservers: (data.nameservers || []).map((n) => n.ldhName).filter(Boolean).slice(0, 10) };
+      } catch { return { status: "lookup_unavailable" }; }
+    })()
+  ]);
+  const spf = txt.records.filter((r) => /v=spf1/i.test(r));
+  return {
+    status: "checked", type: "website", input, domain,
+    dns: { A: a, AAAA: aaaa, MX: mx, TXT: txt, NS: ns, spf: { status: spf.length ? "found" : "not_found", records: spf } },
+    registration: rdap,
+    public_checks: [
+      { name: "HTTPS URL", status: parsed.protocol === "https:" ? "https_scheme_used" : "http_only", url: parsed.origin },
+      { name: "Security headers / TLS", status: "not_checked", note: "A browser-side or external security audit is not performed by this DNS/RDAP check." }
+    ],
+    public_search: "https://www.google.com/search?q=" + encodeURIComponent("site:" + domain),
+    limits: "DNS and RDAP records are public technical metadata. They do not prove that a website is safe or malicious.",
+    checked_at: new Date().toISOString()
+  };
+}
+
+async function checkThreat(input) {
+  const value = input.trim();
+  if (!value || value.length > 2048) return { status: "invalid", message: "Enter a public URL, domain, or file hash." };
+  let kind = "hash";
+  let normalized = value;
+  if (/^[a-f0-9]{32}$/i.test(value) || /^[a-f0-9]{40}$/i.test(value) || /^[a-f0-9]{64}$/i.test(value)) {
+    kind = "hash";
+  } else {
+    try {
+      const parsed = new URL(value.includes("://") ? value : "https://" + value);
+      if (!["http:", "https:"].includes(parsed.protocol) || !parsed.hostname || parsed.username || parsed.password) throw new Error("invalid");
+      const host = parsed.hostname.toLowerCase();
+      if (host === "localhost" || host.endsWith(".local") || /^(127\\.|10\\.|192\\.168\\.|169\\.254\\.)/.test(host)) throw new Error("private");
+      kind = parsed.pathname === "/" && !parsed.search ? "domain" : "url";
+      normalized = parsed.href;
+    } catch {
+      return { status: "invalid", message: "Enter a valid public URL, domain, or MD5/SHA1/SHA256 hash." };
+    }
+  }
+  let result = { status: "not_configured", note: "Public URLhaus lookup is only available for URLs/domains, not hashes." };
+  if (kind !== "hash") {
+    try {
+      const body = new URLSearchParams();
+      body.set("url", normalized);
+      const response = await fetch("https://urlhaus-api.abuse.ch/v1/url/", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" },
+        body,
+        signal: AbortSignal.timeout(10000)
+      });
+      if (!response.ok) result = { status: "lookup_unavailable", http_status: response.status };
+      else {
+        const data = await response.json();
+        result = data.query_status === "ok"
+          ? { status: "listed", source: "URLhaus", url_status: data.url_status, threat: data.threat, date_added: data.date_added, tags: data.tags, reporter: data.reporter }
+          : { status: data.query_status === "no_results" ? "not_listed" : "lookup_unavailable", source: "URLhaus", query_status: data.query_status };
+      }
+    } catch { result = { status: "lookup_unavailable", source: "URLhaus" }; }
+  }
+  return {
+    status: "checked", type: "threat", input: value, indicator_type: kind,
+    public_threat_intelligence: result,
+    additional_public_search: "https://www.google.com/search?q=" + encodeURIComponent('"' + value + '" scam OR phishing OR malware'),
+    interpretation: result.status === "listed" ? "This indicator appears in the selected public threat feed. Treat it as a warning and verify with additional sources." :
+      result.status === "not_listed" ? "No matching entry was returned by URLhaus. This does not prove the indicator is safe." :
+      "The public threat lookup could not provide a verdict. Do not interpret this as safe.",
+    checked_at: new Date().toISOString()
+  };
+}
+\nexport default async function handler(req, res) {
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
     return res.status(405).json({ error: true, message: "Method not allowed" });
