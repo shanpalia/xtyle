@@ -27,61 +27,149 @@ async function dnsRecords(name, type) {
 }
 
 async function searchPublicEmailFootprint(email) {
-  if (!process.env.BRAVE_SEARCH_API_KEY) {
+  // Providers are tried sequentially. Only configured keys are used; no key is exposed to clients.
+  const query = '"' + email + '"';
+  const providers = [
+    {
+      name: "Tavily",
+      key: process.env.TAVILY_API_KEY,
+      run: async (key) => {
+        const r = await fetch("https://api.tavily.com/search", {
+          method: "POST",
+          headers: { Authorization: "Bearer " + key, "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify({ query, search_depth: "basic", max_results: 20, include_answer: false }),
+          signal: AbortSignal.timeout(10000)
+        });
+        const d = await r.json().catch(() => ({}));
+        return { response: r, items: d.results || [], getTitle: x => x.title, getUrl: x => x.url, getSnippet: x => x.content };
+      }
+    },
+    {
+      name: "Brave Search",
+      key: process.env.BRAVE_SEARCH_API_KEY,
+      run: async (key) => {
+        const u = new URL("https://api.search.brave.com/res/v1/web/search");
+        u.searchParams.set("q", query); u.searchParams.set("count", "20"); u.searchParams.set("safesearch", "strict");
+        const r = await fetch(u, { headers: { Accept: "application/json", "X-Subscription-Token": key }, signal: AbortSignal.timeout(10000) });
+        const d = await r.json().catch(() => ({}));
+        return { response: r, items: d.web?.results || [], getTitle: x => x.title, getUrl: x => x.url, getSnippet: x => x.description };
+      }
+    },
+    {
+      name: "Serper",
+      key: process.env.SERPER_API_KEY,
+      run: async (key) => {
+        const r = await fetch("https://google.serper.dev/search", {
+          method: "POST", headers: { "X-API-KEY": key, "Content-Type": "application/json" },
+          body: JSON.stringify({ q: query, num: 20 }), signal: AbortSignal.timeout(10000)
+        });
+        const d = await r.json().catch(() => ({}));
+        return { response: r, items: d.organic || [], getTitle: x => x.title, getUrl: x => x.link, getSnippet: x => x.snippet };
+      }
+    },
+    {
+      name: "Exa",
+      key: process.env.EXA_API_KEY,
+      run: async (key) => {
+        const r = await fetch("https://api.exa.ai/search", {
+          method: "POST", headers: { "x-api-key": key, "Content-Type": "application/json" },
+          body: JSON.stringify({ query, type: "auto", numResults: 20 }), signal: AbortSignal.timeout(10000)
+        });
+        const d = await r.json().catch(() => ({}));
+        return { response: r, items: d.results || [], getTitle: x => x.title, getUrl: x => x.url, getSnippet: x => x.text || x.highlights?.join(" ") || "" };
+      }
+    },
+    {
+      name: "Firecrawl",
+      key: process.env.FIRECRAWL_API_KEY,
+      run: async (key) => {
+        const r = await fetch("https://api.firecrawl.dev/v2/search", {
+          method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" },
+          body: JSON.stringify({ query, limit: 20, sources: ["web"] }), signal: AbortSignal.timeout(12000)
+        });
+        const d = await r.json().catch(() => ({}));
+        return { response: r, items: d.data?.web || d.data || [], getTitle: x => x.title, getUrl: x => x.url, getSnippet: x => x.description || x.markdown || "" };
+      }
+    },
+    {
+      name: "SerpApi",
+      key: process.env.SERPAPI_API_KEY,
+      run: async (key) => {
+        const u = new URL("https://serpapi.com/search.json");
+        u.searchParams.set("engine", "google"); u.searchParams.set("q", query); u.searchParams.set("num", "20"); u.searchParams.set("api_key", key);
+        const r = await fetch(u, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(12000) });
+        const d = await r.json().catch(() => ({}));
+        return { response: r, items: d.organic_results || [], getTitle: x => x.title, getUrl: x => x.link, getSnippet: x => x.snippet };
+      }
+    }
+  ].filter((p) => typeof p.key === "string" && p.key.trim());
+
+  if (!providers.length) {
     return {
       status: "not_configured",
-      message: "Add BRAVE_SEARCH_API_KEY in Vercel environment variables to enable live public web search.",
-      results: [],
-      platforms: []
+      message: "Add one or more search keys in Vercel: TAVILY_API_KEY, BRAVE_SEARCH_API_KEY, SERPER_API_KEY, EXA_API_KEY, FIRECRAWL_API_KEY, SERPAPI_API_KEY.",
+      results: [], platforms: [], providers_configured: 0
     };
   }
-  try {
-    const endpoint = new URL("https://api.search.brave.com/res/v1/web/search");
-    endpoint.searchParams.set("q", '"' + email + '"');
-    endpoint.searchParams.set("count", "20");
-    endpoint.searchParams.set("safesearch", "strict");
-    const response = await fetch(endpoint, {
-      headers: { Accept: "application/json", "X-Subscription-Token": process.env.BRAVE_SEARCH_API_KEY },
-      signal: AbortSignal.timeout(9000)
-    });
-    if (!response.ok) {
-      return { status: "lookup_unavailable", http_status: response.status, results: [], platforms: [] };
-    }
-    const data = await response.json();
-    const raw = (data.web?.results || []).slice(0, 20);
-    const results = raw.map((item) => ({
-      title: String(item.title || "").slice(0, 240),
-      url: String(item.url || ""),
-      snippet: String(item.description || "").slice(0, 500),
-      source: (() => { try { return new URL(item.url).hostname; } catch { return ""; } })()
-    })).filter((item) => /^https?:\/\//i.test(item.url));
-    const platformRules = [
-      { platform: "GitHub", hosts: ["github.com"], path: /^\/([^/]+)(?:\/|$)/i, skip: ["search","topics","collections","orgs","features","settings","marketplace","sponsors"] },
-      { platform: "Facebook", hosts: ["facebook.com","www.facebook.com","m.facebook.com"], path: /^\/([^/?#]+)/i, skip: ["search","groups","watch","events","hashtag","marketplace","share"] },
-      { platform: "Instagram", hosts: ["instagram.com","www.instagram.com"], path: /^\/([^/?#]+)/i, skip: ["p","reel","reels","stories","explore","accounts"] },
-      { platform: "X", hosts: ["x.com","www.x.com","twitter.com","www.twitter.com"], path: /^\/([^/?#]+)/i, skip: ["search","i","intent","home","explore"] },
-      { platform: "TikTok", hosts: ["tiktok.com","www.tiktok.com"], path: /^\/@([^/?#]+)/i, skip: [] },
-      { platform: "YouTube", hosts: ["youtube.com","www.youtube.com","m.youtube.com"], path: /^\/@([^/?#]+)/i, skip: ["results","feed","watch","shorts"] },
-      { platform: "Reddit", hosts: ["reddit.com","www.reddit.com","old.reddit.com"], path: /^\/(?:user|u)\/([^/?#]+)/i, skip: [] }
-    ];
-    const platforms = platformRules.map((rule) => {
-      const matches = results.filter((item) => {
-        try {
+
+  const platformRules = [
+    { platform: "GitHub", hosts: ["github.com"], path: /^\/([^/]+)(?:\/|$)/i, skip: ["search","topics","collections","orgs","features","settings","marketplace","sponsors"] },
+    { platform: "Facebook", hosts: ["facebook.com","www.facebook.com","m.facebook.com"], path: /^\/([^/?#]+)/i, skip: ["search","groups","watch","events","hashtag","marketplace","share"] },
+    { platform: "Instagram", hosts: ["instagram.com","www.instagram.com"], path: /^\/([^/?#]+)/i, skip: ["p","reel","reels","stories","explore","accounts"] },
+    { platform: "X", hosts: ["x.com","www.x.com","twitter.com","www.twitter.com"], path: /^\/([^/?#]+)/i, skip: ["search","i","intent","home","explore"] },
+    { platform: "TikTok", hosts: ["tiktok.com","www.tiktok.com"], path: /^\/@([^/?#]+)/i, skip: [] },
+    { platform: "YouTube", hosts: ["youtube.com","www.youtube.com","m.youtube.com"], path: /^\/@([^/?#]+)/i, skip: ["results","feed","watch","shorts"] },
+    { platform: "Reddit", hosts: ["reddit.com","www.reddit.com","old.reddit.com"], path: /^\/(?:user|u)\/([^/?#]+)/i, skip: [] }
+  ];
+
+  const attempts = [];
+  for (const provider of providers) {
+    try {
+      const result = await provider.run(provider.key);
+      if (!result.response.ok) {
+        attempts.push({ provider: provider.name, status: "failed", http_status: result.response.status });
+        continue;
+      }
+      const results = (result.items || []).map((item) => {
+        const url = String(result.getUrl(item) || "");
+        return {
+          title: String(result.getTitle(item) || "").slice(0, 240),
+          url,
+          snippet: String(result.getSnippet(item) || "").slice(0, 500),
+          source: (() => { try { return new URL(url).hostname; } catch { return ""; } })()
+        };
+      }).filter((item) => /^https?:\/\//i.test(item.url)).slice(0, 20);
+
+      const platforms = platformRules.map((rule) => {
+        const matches = results.filter((item) => {
+          try {
+            const u = new URL(item.url);
+            return rule.hosts.includes(u.hostname.toLowerCase()) && rule.path.test(u.pathname) &&
+              !rule.skip.includes((u.pathname.split("/").filter(Boolean)[0] || "").replace(/^@/, "").toLowerCase());
+          } catch { return false; }
+        }).map((item) => {
           const u = new URL(item.url);
-          return rule.hosts.includes(u.hostname.toLowerCase()) && rule.path.test(u.pathname) &&
-            !rule.skip.includes((u.pathname.split("/").filter(Boolean)[0] || "").replace(/^@/, "").toLowerCase());
-        } catch { return false; }
-      }).map((item) => {
-        const u = new URL(item.url);
-        const match = u.pathname.match(rule.path);
-        return { title: item.title, url: item.url, snippet: item.snippet, username: match?.[1] || null, source: item.source };
-      }).slice(0, 5);
-      return { platform: rule.platform, status: matches.length ? "found" : "not_found_in_search", matches };
-    });
-    return { status: "checked", provider: "Brave Search", query: '"' + email + '"', result_count: results.length, results, platforms };
-  } catch {
-    return { status: "lookup_unavailable", results: [], platforms: [] };
+          const match = u.pathname.match(rule.path);
+          return { title: item.title, url: item.url, snippet: item.snippet, username: match?.[1] || null, source: item.source };
+        }).slice(0, 5);
+        return { platform: rule.platform, status: matches.length ? "found" : "not_found_in_search", matches };
+      });
+
+      return {
+        status: "checked", provider: provider.name, query, result_count: results.length,
+        results, platforms, fallback_attempts: attempts,
+        providers_configured: providers.length
+      };
+    } catch {
+      attempts.push({ provider: provider.name, status: "network_error" });
+    }
   }
+  return {
+    status: "lookup_unavailable",
+    message: "All configured public search providers are temporarily unavailable or have rejected the request.",
+    results: [], platforms: [], fallback_attempts: attempts,
+    providers_configured: providers.length
+  };
 }
 
 async function checkEmail(email) {
