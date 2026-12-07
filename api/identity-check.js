@@ -36,17 +36,21 @@ function containsExactEmail(value, email) {
 }
 
 async function searchPublicEmailFootprint(email, isAdmin = false) {
-  // Providers are tried sequentially. Only configured keys are used; no key is exposed to clients.
+  // Exact-email evidence and public-profile discovery are separate searches.
+  // The email local-part is only a search clue, never proof of account ownership.
   const query = '"' + email + '"';
+  const localPart = String(email).split("@")[0].toLowerCase();
+  const discoveryTerms = [...new Set([localPart, localPart.replace(/[._-]+/g, " "), localPart.replace(/[0-9]+$/g, "")].map(x => x.trim()).filter(x => x.length >= 3))];
+  const discoveryQuery = discoveryTerms.map(x => '"' + x + '"').join(" OR ");
   const providers = [
     {
       name: "Tavily",
       key: process.env.TAVILY_API_KEY,
-      run: async (key) => {
+      run: async (key, searchQuery = query) => {
         const r = await fetch("https://api.tavily.com/search", {
           method: "POST",
           headers: { Authorization: "Bearer " + key, "Content-Type": "application/json", Accept: "application/json" },
-          body: JSON.stringify({ query, search_depth: "basic", max_results: 20, include_answer: false }),
+          body: JSON.stringify({ query: searchQuery, search_depth: "basic", max_results: 20, include_answer: false }),
           signal: AbortSignal.timeout(10000)
         });
         const d = await r.json().catch(() => ({}));
@@ -56,9 +60,9 @@ async function searchPublicEmailFootprint(email, isAdmin = false) {
     {
       name: "Brave Search",
       key: process.env.BRAVE_SEARCH_API_KEY,
-      run: async (key) => {
+      run: async (key, searchQuery = query) => {
         const u = new URL("https://api.search.brave.com/res/v1/web/search");
-        u.searchParams.set("q", query); u.searchParams.set("count", "20"); u.searchParams.set("safesearch", "strict");
+        u.searchParams.set("q", searchQuery); u.searchParams.set("count", "20"); u.searchParams.set("safesearch", "strict");
         const r = await fetch(u, { headers: { Accept: "application/json", "X-Subscription-Token": key }, signal: AbortSignal.timeout(10000) });
         const d = await r.json().catch(() => ({}));
         return { response: r, items: d.web?.results || [], getTitle: x => x.title, getUrl: x => x.url, getSnippet: x => x.description };
@@ -67,10 +71,10 @@ async function searchPublicEmailFootprint(email, isAdmin = false) {
     {
       name: "Serper",
       key: process.env.SERPER_API_KEY,
-      run: async (key) => {
+      run: async (key, searchQuery = query) => {
         const r = await fetch("https://google.serper.dev/search", {
           method: "POST", headers: { "X-API-KEY": key, "Content-Type": "application/json" },
-          body: JSON.stringify({ q: query, num: 20 }), signal: AbortSignal.timeout(10000)
+          body: JSON.stringify({ q: searchQuery, num: 20 }), signal: AbortSignal.timeout(10000)
         });
         const d = await r.json().catch(() => ({}));
         return { response: r, items: d.organic || [], getTitle: x => x.title, getUrl: x => x.link, getSnippet: x => x.snippet };
@@ -79,10 +83,10 @@ async function searchPublicEmailFootprint(email, isAdmin = false) {
     {
       name: "Exa",
       key: process.env.EXA_API_KEY,
-      run: async (key) => {
+      run: async (key, searchQuery = query) => {
         const r = await fetch("https://api.exa.ai/search", {
           method: "POST", headers: { "x-api-key": key, "Content-Type": "application/json" },
-          body: JSON.stringify({ query, type: "auto", numResults: 20 }), signal: AbortSignal.timeout(10000)
+          body: JSON.stringify({ query: searchQuery, type: "auto", numResults: 20 }), signal: AbortSignal.timeout(10000)
         });
         const d = await r.json().catch(() => ({}));
         return { response: r, items: d.results || [], getTitle: x => x.title, getUrl: x => x.url, getSnippet: x => x.text || x.highlights?.join(" ") || "" };
@@ -91,10 +95,10 @@ async function searchPublicEmailFootprint(email, isAdmin = false) {
     {
       name: "Firecrawl",
       key: process.env.FIRECRAWL_API_KEY,
-      run: async (key) => {
+      run: async (key, searchQuery = query) => {
         const r = await fetch("https://api.firecrawl.dev/v2/search", {
           method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" },
-          body: JSON.stringify({ query, limit: 20, sources: ["web"] }), signal: AbortSignal.timeout(12000)
+          body: JSON.stringify({ query: searchQuery, limit: 20, sources: ["web"] }), signal: AbortSignal.timeout(12000)
         });
         const d = await r.json().catch(() => ({}));
         return { response: r, items: d.data?.web || d.data || [], getTitle: x => x.title, getUrl: x => x.url, getSnippet: x => x.description || x.markdown || "" };
@@ -103,9 +107,9 @@ async function searchPublicEmailFootprint(email, isAdmin = false) {
     {
       name: "SerpApi",
       key: process.env.SERPAPI_API_KEY,
-      run: async (key) => {
+      run: async (key, searchQuery = query) => {
         const u = new URL("https://serpapi.com/search.json");
-        u.searchParams.set("engine", "google"); u.searchParams.set("q", query); u.searchParams.set("num", "20"); u.searchParams.set("api_key", key);
+        u.searchParams.set("engine", "google"); u.searchParams.set("q", searchQuery); u.searchParams.set("num", "20"); u.searchParams.set("api_key", key);
         const r = await fetch(u, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(12000) });
         const d = await r.json().catch(() => ({}));
         return { response: r, items: d.organic_results || [], getTitle: x => x.title, getUrl: x => x.link, getSnippet: x => x.snippet };
@@ -172,6 +176,39 @@ async function searchPublicEmailFootprint(email, isAdmin = false) {
         [item.title, item.snippet, item.url].some((value) => containsExactEmail(value, email))
       ).slice(0, 20);
 
+      // Run a second, broader public search using only the email local-part as a clue.
+      // Keep these results separate from exact-email matches.
+      let discoveryRaw = [];
+      try {
+        const discovery = await provider.run(provider.key, discoveryQuery);
+        if (discovery.response.ok) discoveryRaw = (discovery.items || []).map((item) => ({
+          title: String(discovery.getTitle(item) || "").slice(0, 240),
+          url: String(discovery.getUrl(item) || ""),
+          snippet: String(discovery.getSnippet(item) || "").slice(0, 500),
+          source: (() => { try { return new URL(String(discovery.getUrl(item) || "")).hostname; } catch { return ""; } })()
+        })).filter(item => /^https?:\\/\\//i.test(item.url)).slice(0, 50);
+      } catch {}
+
+      const discoveryPlatforms = platformRules.map((rule) => {
+        const matches = discoveryRaw.filter((item) => {
+          try {
+            const u = new URL(item.url);
+            return rule.hosts.includes(u.hostname.toLowerCase()) &&
+              rule.path.test(u.pathname) &&
+              !rule.skip.includes((u.pathname.split("/").filter(Boolean)[0] || "").replace(/^@/, "").toLowerCase());
+          } catch { return false; }
+        }).map((item) => {
+          const u = new URL(item.url);
+          const match = u.pathname.match(rule.path);
+          return {
+            title: item.title, url: item.url, snippet: item.snippet,
+            username: match?.[1] || null, source: item.source,
+            verification: "public_profile_unverified"
+          };
+        }).filter(item => item.username).slice(0, 5);
+        return { platform: rule.platform, status: matches.length ? "found" : "no_public_result", matches };
+      });
+
       const platforms = platformRules.map((rule) => {
         const matches = results.filter((item) => {
           try {
@@ -190,7 +227,17 @@ async function searchPublicEmailFootprint(email, isAdmin = false) {
 
       return {
         status: "checked", provider: provider.name, query, result_count: results.length,
-        results, platforms, fallback_attempts: attempts,
+        results, platforms,
+        public_username_discovery: {
+          status: "checked",
+          query: discoveryQuery,
+          search_terms: discoveryTerms,
+          note: "These are public search results found using email local-part terms. They are not confirmed to belong to the email owner.",
+          result_count: discoveryRaw.length,
+          platforms: discoveryPlatforms,
+          results: discoveryRaw.slice(0, 30)
+        },
+        fallback_attempts: attempts,
         providers_configured: providers.length
       };
     } catch {
@@ -266,7 +313,7 @@ async function checkEmail(email, isAdmin = false) {
     },
     breach_check: breach,
     public_search: {
-      note: "Only results whose title, snippet, or URL contains the exact full email address are displayed. Search-engine matches that do not contain the exact address are discarded. This does not prove account ownership or registration.",
+      note: "Exact Email Matches only include pages containing the full email. Public Username Discovery separately searches public pages using terms derived from the email local-part; those profiles are unverified and are not proof of ownership.",
       live_search: footprint,
       links: [
         { platform: "Web", url: "https://www.google.com/search?q=" + encodeURIComponent('"' + email + '"') },
