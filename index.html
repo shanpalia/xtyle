@@ -2203,8 +2203,53 @@ html{color-scheme:light}body{background:#f5f7fb!important;color:var(--text-prima
                 '<details class="email-summary-card"><summary><span class="email-card-label">Public Footprint</span><span class="email-card-value">' + links.length + ' Search Sources</span><span class="email-card-note">Open public search links</span></summary><div class="email-card-detail">' + searchLinks + '<p>Search results do not prove account ownership or service registration.</p></div></details>' +
               '</div>' +
               '<h3 class="email-result-heading" style="margin-top:20px">Social Platform Footprint</h3>' +
-              '<p class="email-card-note" style="margin-bottom:12px">These are public search shortcuts, not verified account matches. Open a card to search the exact email on that platform.</p>' +
+              '<p class="email-card-note" style="margin-bottom:12px">Username: Not identified from this email scan. These are public search shortcuts, not verified account matches. Open a card to search the exact email on that platform.</p>' +
               '<div class="email-summary">' + socialCards + '</div>' +
+              '<details class="email-summary-card"><summary><span class="email-card-label">Full Technical JSON</span><span class="email-card-note">Tap to expand raw scan response</span></summary><div class="email-card-detail"><pre class="json-output"><code>' + highlightJson(data) + '</code></pre></div></details>' +
+            '</div>';
+          return;
+        }
+
+        if (data && data.type === "username") {
+          const verified = data.verified_public_profiles || [];
+          const manual = data.manual_profile_checks || [];
+          const platforms = [
+            { name: "GitHub", icon: "GH", color: "#171717" },
+            { name: "Reddit", icon: "r/", color: "#FF4500" },
+            { name: "Instagram", icon: "◎", color: "#C13584" },
+            { name: "X", icon: "𝕏", color: "#111111" },
+            { name: "TikTok", icon: "♪", color: "#111111" },
+            { name: "YouTube", icon: "▶", color: "#FF0033" },
+            { name: "GitLab", icon: "GL", color: "#FC6D26" }
+          ];
+          const cards = platforms.map((platform) => {
+            const result = verified.find((item) => item.platform === platform.name);
+            const manualResult = manual.find((item) => item.platform === platform.name);
+            const found = result && result.status === "found";
+            const notFound = result && result.status === "not_found";
+            const profile = found ? result.profile_url : (manualResult ? manualResult.url : "");
+            const shownName = found && result.username ? "@" + result.username : "@" + (data.username || targetNumber);
+            const state = found ? "Found" : notFound ? "Not Found" : "Not Checked";
+            const stateClass = found ? "email-status-good" : notFound ? "email-status-muted" : "email-status-warn";
+            return '<a class="email-summary-card" style="display:block;text-decoration:none;color:inherit" href="' + escapeHtml(profile || "#") + '" target="_blank" rel="noopener noreferrer">' +
+              '<span style="display:inline-flex;width:38px;height:38px;align-items:center;justify-content:center;border-radius:11px;background:' + platform.color + ';color:#fff;font-size:19px;font-weight:800;margin-bottom:10px">' + platform.icon + '</span>' +
+              '<span class="email-card-label" style="display:block">' + platform.name + '</span>' +
+              '<div class="email-card-value ' + stateClass + '">' + state + '</div>' +
+              '<div style="font-size:.85rem;font-weight:600;margin-top:6px;overflow-wrap:anywhere">' + escapeHtml(shownName) + '</div>' +
+              '<span class="email-card-note">' + (found ? "Open verified public profile ↗" : notFound ? "Public profile not found" : "Open profile to check manually ↗") + '</span></a>';
+          }).join("");
+          terminalBody.innerHTML =
+            '<div class="terminal-state fade-enter">' +
+              '<h3 class="email-result-heading">Username Scan Summary</h3>' +
+              '<div class="email-result-heading" style="font-size:.9rem;color:var(--text-secondary)">' + escapeHtml("@" + (data.username || targetNumber)) + '</div>' +
+              '<div class="email-summary">' +
+                '<details class="email-summary-card"><summary><span class="email-card-label">Verified Public Profiles</span><span class="email-card-value">' + (data.summary?.verified_found || 0) + ' Found</span><span class="email-card-note">GitHub and Reddit live checks</span></summary><div class="email-card-detail">' +
+                verified.map((item) => '<div><strong>' + escapeHtml(item.platform) + '</strong> — ' + escapeHtml(item.status.replace(/_/g, " ")) + (item.username ? ' · @' + escapeHtml(item.username) : '') + '</div>').join("") +
+                '</div></details>' +
+              '</div>' +
+              '<h3 class="email-result-heading" style="margin-top:20px">Social Username Cards</h3>' +
+              '<p class="email-card-note" style="margin-bottom:12px">The searched username is shown on every card. Found status is only used for platforms checked through a public endpoint; manual links remain Not Checked.</p>' +
+              '<div class="email-summary">' + cards + '</div>' +
               '<details class="email-summary-card"><summary><span class="email-card-label">Full Technical JSON</span><span class="email-card-note">Tap to expand raw scan response</span></summary><div class="email-card-detail"><pre class="json-output"><code>' + highlightJson(data) + '</code></pre></div></details>' +
             '</div>';
           return;
