@@ -1925,6 +1925,73 @@ html{color-scheme:light}body{background:#f5f7fb!important;color:var(--text-prima
     .footer-brand p{margin:14px 0;color:#64748b;font-size:13px}.footer-divider{height:1px;background:#e2e8f0;margin:18px 0}
     .footer-credit{display:flex;flex-wrap:wrap;gap:10px 22px;justify-content:space-between;color:#64748b;font-size:12px}
     .footer-credit strong{color:#0f766e}@media(max-width:600px){.footer-credit{flex-direction:column;gap:7px}}
+
+    /* Xtyle brand treatment: visible ownership in both header and footer */
+    .site-header {
+      background:linear-gradient(110deg,rgba(255,255,255,.98),rgba(240,253,250,.97));
+      border-bottom:1px solid #cfe9e3;
+      box-shadow:0 5px 22px rgba(15,118,110,.07);
+    }
+    .header-inner { min-height:82px; }
+    .brand-block { gap:5px; }
+    .brand-logo { color:#0f172a; text-shadow:none; gap:11px; }
+    .brand-logo span { color:#0f766e; text-shadow:none; }
+    .brand-icon { width:44px;height:44px;flex-basis:44px; }
+    .brand-byline {
+      color:#0f766e;
+      font-family:var(--font-sans);
+      font-size:11px;
+      font-weight:700;
+      letter-spacing:.07em;
+      text-transform:uppercase;
+    }
+    .status-indicator {
+      padding:8px 12px;
+      border:1px solid #cce9df;
+      border-radius:999px;
+      background:#f0fdfa;
+      color:#0f766e;
+      font-size:11px;
+    }
+    .site-footer {
+      margin-top:38px!important;
+      padding:34px 20px 26px!important;
+      border-top:1px solid #bfe5da;
+      background:linear-gradient(135deg,#f0fdfa 0%,#ffffff 52%,#eff6ff 100%);
+      color:#475569;
+    }
+    .footer-brand {
+      max-width:1100px;
+      margin:auto;
+      padding:22px 24px;
+      border:1px solid #d5ebe5;
+      border-radius:18px;
+      background:rgba(255,255,255,.82);
+      box-shadow:0 12px 35px rgba(15,118,110,.07);
+    }
+    .footer-mark { gap:14px; }
+    .footer-mark img {
+      width:50px;height:50px;
+      padding:5px;
+      border:1px solid #d5ebe5;
+      border-radius:14px;
+      background:#fff;
+    }
+    .footer-mark strong { color:#0f172a; }
+    .footer-mark small { color:#0f766e; }
+    .footer-brand p { color:#64748b; }
+    .footer-divider { background:linear-gradient(90deg,#99d8c8,#dbeafe); }
+    .footer-credit { color:#64748b; }
+    .footer-credit strong { color:#0f766e; }
+    @media(max-width:600px) {
+      .header-inner { padding:58px 14px 13px;gap:8px;align-items:flex-start; }
+      .brand-icon { width:36px;height:36px;flex-basis:36px; }
+      .brand-logo { font-size:1rem;gap:8px; }
+      .brand-byline { font-size:8px;letter-spacing:.04em; }
+      .status-indicator { padding:6px 8px;font-size:9px; }
+      .footer-brand { padding:18px 15px; }
+      .footer-credit { flex-direction:column;gap:7px; }
+    }
   </style>
   <div id="xtyle-login-gate">
     <div class="xtyle-gate-card">
