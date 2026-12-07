@@ -4,7 +4,7 @@
  */
 async function verifyFirebaseUser(req) {
   const authorization = req.headers?.authorization || "";
-  const match = authorization.match(/^Bearer\\s+(.+)$/i);
+  const match = authorization.match(/^Bearer\s+(.+)$/i);
   const apiKey = process.env.FIREBASE_WEB_API_KEY;
   if (!match || !apiKey) return null;
   try {
