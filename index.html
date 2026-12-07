@@ -598,6 +598,22 @@
       box-shadow: 0 0 14px rgba(0, 255, 65, 0.25);
     }
 
+    /* Email result summary cards */
+    .email-summary { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin-bottom:18px; font-family:var(--font-sans); }
+    .email-summary-card { border:1px solid var(--border-color); border-radius:14px; padding:14px; background:var(--surface-elevated, rgba(255,255,255,.035)); min-width:0; }
+    .email-summary-card summary { list-style:none; cursor:pointer; display:flex; flex-direction:column; gap:7px; }
+    .email-summary-card summary::-webkit-details-marker { display:none; }
+    .email-card-label { color:var(--text-secondary); font-size:.78rem; font-weight:600; }
+    .email-card-value { font-size:1.08rem; font-weight:750; overflow-wrap:anywhere; }
+    .email-card-note { color:var(--text-muted); font-size:.72rem; line-height:1.45; }
+    .email-card-detail { border-top:1px solid var(--border-color); margin-top:12px; padding-top:10px; color:var(--text-secondary); font-size:.78rem; line-height:1.55; overflow-wrap:anywhere; }
+    .email-card-detail a { color:var(--cyber-blue); display:block; margin:5px 0; overflow-wrap:anywhere; }
+    .email-status-good { color:var(--neon-green); }
+    .email-status-warn { color:#e5a93d; }
+    .email-status-muted { color:var(--text-muted); }
+    .email-result-heading { font-family:var(--font-sans); margin:0 0 14px; color:var(--text-primary); font-size:1rem; overflow-wrap:anywhere; }
+    @media(max-width:480px) { .email-summary { gap:8px; } .email-summary-card { padding:11px; } }
+
     /* Terminal Output Viewport */
     .terminal-body {
       flex: 1;
@@ -2138,6 +2154,38 @@ html{color-scheme:light}body{background:#f5f7fb!important;color:var(--text-prima
         latestRawJson = JSON.stringify(data, null, 2);
         copyJsonBtn.disabled = false;
         terminalTitle.textContent = "xtyle — " + targetNumber + ".json";
+
+        if (data && data.type === "email") {
+          const domain = data.domain_checks || {};
+          const mx = domain.mx || {};
+          const spf = domain.spf || {};
+          const dmarc = domain.dmarc || {};
+          const breach = data.breach_check || {};
+          const links = (data.public_search && data.public_search.links) || [];
+          const good = "email-status-good", warn = "email-status-warn", muted = "email-status-muted";
+          const statusClass = (status) => status === "found" || status === "no_known_breaches" ? good :
+            status === "not_configured" || status === "temporarily_unavailable" ? warn : muted;
+          const recordList = (records) => Array.isArray(records) && records.length
+            ? records.map((item) => "<div>" + escapeHtml(String(item)) + "</div>").join("")
+            : "<div>No records returned.</div>";
+          const searchLinks = links.map((item) =>
+            '<a href="' + escapeHtml(item.url) + '" target="_blank" rel="noopener noreferrer">' +
+            escapeHtml(item.platform) + " — Open public search</a>"
+          ).join("");
+          terminalBody.innerHTML =
+            '<div class="terminal-state fade-enter">' +
+              '<h3 class="email-result-heading">Email Scan Summary</h3>' +
+              '<div class="email-result-heading" style="font-size:.8rem;font-weight:500;color:var(--text-secondary)">' + escapeHtml(data.email || targetNumber) + '</div>' +
+              '<div class="email-summary">' +
+                '<details class="email-summary-card"><summary><span class="email-card-label">Email Status</span><span class="email-card-value ' + (data.status === "checked" ? good : muted) + '">Valid</span><span class="email-card-note">Email format accepted</span></summary><div class="email-card-detail">The address passed format validation. This does not verify inbox access or ownership.</div></details>' +
+                '<details class="email-summary-card"><summary><span class="email-card-label">Domain Security</span><span class="email-card-value ' + (mx.status === "found" && spf.status === "found" && dmarc.status === "found" ? good : warn) + '">' + [mx.status,spf.status,dmarc.status].filter((s) => s === "found").length + ' / 3 Found</span><span class="email-card-note">MX · SPF · DMARC</span></summary><div class="email-card-detail"><strong>MX</strong> ' + escapeHtml(mx.status || "not_checked") + recordList(mx.records) + '<br><strong>SPF</strong> ' + escapeHtml(spf.status || "not_checked") + recordList(spf.records) + '<br><strong>DMARC</strong> ' + escapeHtml(dmarc.status || "not_checked") + recordList(dmarc.records) + '</div></details>' +
+                '<details class="email-summary-card"><summary><span class="email-card-label">Breach Check</span><span class="email-card-value ' + statusClass(breach.status) + '">' + escapeHtml((breach.status || "not_checked").replace(/_/g," ")) + '</span><span class="email-card-note">Have I Been Pwned</span></summary><div class="email-card-detail">' + escapeHtml(breach.message || (typeof breach.count === "number" ? breach.count + " known breach records returned." : "No additional breach details.")) + '</div></details>' +
+                '<details class="email-summary-card"><summary><span class="email-card-label">Public Footprint</span><span class="email-card-value">' + links.length + ' Search Sources</span><span class="email-card-note">Open public search links</span></summary><div class="email-card-detail">' + searchLinks + '<p>Search results do not prove account ownership or service registration.</p></div></details>' +
+              '</div>' +
+              '<details class="email-summary-card"><summary><span class="email-card-label">Full Technical JSON</span><span class="email-card-note">Tap to expand raw scan response</span></summary><div class="email-card-detail"><pre class="json-output"><code>' + highlightJson(data) + '</code></pre></div></details>' +
+            '</div>';
+          return;
+        }
 
         terminalBody.innerHTML =
           '<div class="terminal-state fade-enter">' +
