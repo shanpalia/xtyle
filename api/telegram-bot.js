@@ -19,23 +19,40 @@ function formatResult(data) {
   const live = data.public_search?.live_search || {};
   const exact = (live.results || []).slice(0, 5);
   const discovery = live.public_username_discovery || {};
-  const lines = ["🔎 Xtyle Public Email OSINT", "", "Email: " + data.email, "Provider: " + (live.provider || "Not available"), "", "EXACT EMAIL MATCHES"];
-  if (!exact.length) lines.push("No indexed page containing the full email was found.");
-  for (const item of exact) lines.push("• " + (item.title || item.source) + "\n" + item.url);
-  lines.push("", "POSSIBLE PUBLIC USERNAME MATCHES (UNVERIFIED)");
-  let count = 0;
+  const lines = ["🔎 Xtyle Public Email OSINT", "", "Email: " + data.email];
+  if (live.provider) lines.push("Provider: " + live.provider);
+
+  if (exact.length) {
+    lines.push("", "EXACT EMAIL MATCHES");
+    for (const item of exact) lines.push("• " + (item.title || item.source || "Public result") + "\\n" + item.url);
+  }
+
+  const foundProfiles = [];
   for (const group of discovery.platforms || []) {
     for (const item of group.matches || []) {
-      if (count >= 12) break;
-      lines.push("• " + group.platform + ": @" + item.username + "\n" + item.url);
-      count++;
+      foundProfiles.push({ platform: group.platform, item });
+      if (foundProfiles.length >= 12) break;
+    }
+    if (foundProfiles.length >= 12) break;
+  }
+  if (foundProfiles.length) {
+    lines.push("", "PUBLIC PROFILE RESULTS (UNVERIFIED)");
+    for (const { platform, item } of foundProfiles) {
+      lines.push("• " + platform + ": @" + item.username + "\\n" + item.url);
     }
   }
-  if (!count) lines.push("No public profile result returned by the search provider.");
-  lines.push("", "Domain: " + data.domain, "MX: " + (data.domain_checks?.mx?.status || "unknown"), "SPF: " + (data.domain_checks?.spf?.status || "unknown"), "DMARC: " + (data.domain_checks?.dmarc?.status || "unknown"));
-  lines.push("", "⚠️ Public search clues only. Profiles are NOT verified as belonging to this email owner. No private accounts or mailbox data are accessed.");
-  if (live.status === "not_configured") lines.push("", "Admin: add a public search provider API key in Vercel.");
-  return lines.join("\n").slice(0, 3900);
+
+  const checks = [];
+  if (data.domain_checks?.mx?.status === "found") checks.push("MX: found");
+  if (data.domain_checks?.spf?.status === "found") checks.push("SPF: found");
+  if (data.domain_checks?.dmarc?.status === "found") checks.push("DMARC: found");
+  if (checks.length) lines.push("", "DOMAIN RECORDS", ...checks);
+
+  if (!exact.length && !foundProfiles.length && !checks.length) {
+    return "🔎 Xtyle Public Email OSINT\\nEmail: " + data.email + "\\n\\nIs search mein koi public result nahi mila.";
+  }
+  lines.push("", "⚠️ Public profile results are possible matches only; they are not verified as belonging to the email owner.");
+  return lines.join("\\n").slice(0, 3900);
 }
 
 export default async function handler(req, res) {
