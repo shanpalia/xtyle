@@ -1902,6 +1902,40 @@ html{color-scheme:light}body{background:#f5f7fb!important;color:var(--text-prima
   <!-- ========================================================================
        VANILLA JAVASCRIPT — LOCAL VALIDATION, TERMINAL RENDERING & CLIPBOARD
        ======================================================================== -->
+
+  <div id="xtyle-auth" style="position:fixed;z-index:1000;top:12px;right:14px;display:flex;align-items:center;gap:8px;font:600 12px Outfit,sans-serif">
+    <span id="xtyle-auth-status" style="color:#64748b">Guest mode</span>
+    <button id="xtyle-google-login" type="button" style="border:1px solid #cbd5e1;border-radius:999px;padding:9px 13px;background:#fff;color:#172033;font:600 12px Outfit,sans-serif;cursor:pointer">Continue with Google</button>
+    <button id="xtyle-logout" type="button" hidden style="border:1px solid #cbd5e1;border-radius:999px;padding:9px 13px;background:#fff;color:#172033;font:600 12px Outfit,sans-serif;cursor:pointer">Sign out</button>
+  </div>
+  <style>@media(max-width:600px){#xtyle-auth{top:8px;right:8px}#xtyle-auth-status{display:none}.site-header .header-inner{padding-top:54px}}</style>
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+    import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+    const firebaseConfig = { apiKey:"AIzaSyCn7GUkOaFO4l0x1zM5mwW4hFkW2ISxR10", authDomain:"shanpalia-apk-hub.firebaseapp.com", projectId:"shanpalia-apk-hub", storageBucket:"shanpalia-apk-hub.firebasestorage.app", messagingSenderId:"270953807883", appId:"1:270953807883:web:c900f4409938f16477870e", measurementId:"G-7BMQEGPY8C" };
+    const auth = getAuth(initializeApp(firebaseConfig));
+    const provider = new GoogleAuthProvider();
+    const loginBtn=document.getElementById("xtyle-google-login"), logoutBtn=document.getElementById("xtyle-logout"), statusEl=document.getElementById("xtyle-auth-status");
+    window.xtyleGetIdToken = async () => auth.currentUser ? await auth.currentUser.getIdToken() : null;
+    getRedirectResult(auth).catch(error => { statusEl.textContent=error.message || "Google login failed"; });
+    onAuthStateChanged(auth,user => {
+      if (!user) { statusEl.textContent="Guest mode"; loginBtn.hidden=false; logoutBtn.hidden=true; window.xtyleIsAdmin=false; return; }
+      const admin=user.uid==="HejgQfydLNaJyIqGP8ZDAvkP9jT2";
+      statusEl.textContent=admin ? "Admin: "+(user.displayName || user.email) : "Signed in";
+      loginBtn.hidden=true; logoutBtn.hidden=false; window.xtyleIsAdmin=admin;
+    });
+    loginBtn.addEventListener("click",async()=>{
+      loginBtn.disabled=true;
+      try { await signInWithPopup(auth,provider); }
+      catch(error) {
+        if (["auth/popup-blocked","auth/operation-not-supported-in-this-environment"].includes(error.code)) {
+          try { await signInWithRedirect(auth,provider); } catch(redirectError) { statusEl.textContent=redirectError.message || "Login failed"; }
+        } else statusEl.textContent=error.message || "Login failed";
+      } finally { loginBtn.disabled=false; }
+    });
+    logoutBtn.addEventListener("click",()=>signOut(auth));
+  </script>
+
   <script>
     (function () {
       "use strict";
@@ -2316,6 +2350,7 @@ html{color-scheme:light}body{background:#f5f7fb!important;color:var(--text-prima
         const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
         try {
+          const idToken = await window.xtyleGetIdToken?.();
           // Stage 1: Initialization & routing
           setOsintStage(1, 22);
           await wait(360);
@@ -2328,7 +2363,7 @@ html{color-scheme:light}body{background:#f5f7fb!important;color:var(--text-prima
 
           const response = await fetch(mode === "phone" ? "/api/number-info" : "/api/identity-check", {
             method: "POST",
-            headers: { "Content-Type": "application/json", Accept: "application/json" },
+            headers: { "Content-Type": "application/json", Accept: "application/json", ...(idToken ? { Authorization: "Bearer " + idToken } : {}) },
             body: JSON.stringify(mode === "phone" ? { number: number } : { type: mode, value: number }),
             signal: controller.signal
           });
