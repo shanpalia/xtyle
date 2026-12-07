@@ -2302,8 +2302,8 @@ html{color-scheme:light}body{background:#f5f7fb!important;color:var(--text-prima
         event.preventDefault();
         if (isScanning) return;
         const mode = lookupMode.value, value = phoneInput.value.trim();
-        const valid = mode === "phone" ? /^[6-9]\\d{9}$/.test(value)
-          : mode === "email" ? /^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$/.test(value)
+        const valid = mode === "phone" ? /^[6-9]\d{9}$/.test(value)
+          : mode === "email" ? /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value)
           : /^[A-Za-z0-9._-]{3,30}$/.test(value);
         if (!valid) {
           setValidationError(mode === "phone" ? "Enter a valid 10-digit Indian mobile number."
