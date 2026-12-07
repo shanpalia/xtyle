@@ -90,6 +90,12 @@ async function checkEmail(email) {
       links: [
         { platform: "Web", url: "https://www.google.com/search?q=" + encodeURIComponent('"' + email + '"') },
         { platform: "GitHub", url: "https://github.com/search?q=" + encodeURIComponent('"' + email + '"') + "&type=code" },
+        { platform: "Facebook public pages", url: "https://www.google.com/search?q=" + encodeURIComponent('site:facebook.com "' + email + '"') },
+        { platform: "Instagram public pages", url: "https://www.google.com/search?q=" + encodeURIComponent('site:instagram.com "' + email + '"') },
+        { platform: "X public posts", url: "https://www.google.com/search?q=" + encodeURIComponent('site:x.com "' + email + '"') },
+        { platform: "TikTok public pages", url: "https://www.google.com/search?q=" + encodeURIComponent('site:tiktok.com "' + email + '"') },
+        { platform: "YouTube public pages", url: "https://www.google.com/search?q=" + encodeURIComponent('site:youtube.com "' + email + '"') },
+        { platform: "Reddit public posts", url: "https://www.google.com/search?q=" + encodeURIComponent('site:reddit.com "' + email + '"') },
         { platform: "Bing", url: "https://www.bing.com/search?q=" + encodeURIComponent('"' + email + '"') }
       ]
     },
