@@ -7,10 +7,10 @@
   <meta name="theme-color" content="#ffffff" />
   <link rel="manifest" href="/manifest.webmanifest" />
   <link rel="icon" href="/xtyle-icon.svg" type="image/svg+xml" />
-  <title>Xtyle — Number, Email & Username Checker</title>
-  <meta name="description" content="Xtyle privacy-first number, email and username format checker." />
-  <meta property="og:title" content="Xtyle" />
-  <meta property="og:description" content="Privacy-first Indian mobile number format checker." />
+  <title>Xtyle — Privacy-First Digital Checks | PaliaAPK HUB</title>
+  <meta name="description" content="Xtyle by PaliaAPK HUB — privacy-first mobile number, email and username checks. Developed by ShanPalia." />
+  <meta property="og:title" content="Xtyle — By PaliaAPK HUB" />
+  <meta property="og:description" content="Privacy-first digital checks. Developed by ShanPalia." />
   <meta property="og:type" content="website" />
   <meta name="twitter:card" content="summary_large_image" />
 
@@ -109,6 +109,11 @@
       justify-content: space-between;
       gap: 16px;
     }
+
+    .brand-block { display:flex; flex-direction:column; align-items:flex-start; gap:2px; min-width:0; }
+    .brand-byline { color:var(--text-muted); font-family:var(--font-mono); font-size:0.62rem; font-weight:600; letter-spacing:0.12em; text-transform:uppercase; }
+    .footer-brand strong { color:var(--neon-green); font-family:var(--font-mono); letter-spacing:0.08em; }
+    .footer-credit { margin-top:5px; color:var(--text-muted); font-family:var(--font-mono); font-size:0.72rem; letter-spacing:0.04em; }
 
     .brand-logo {
       font-family: var(--font-mono);
@@ -1739,9 +1744,7 @@ html{color-scheme:light}body{background:#f5f7fb!important;color:var(--text-prima
        ======================================================================== -->
   <header class="site-header">
     <div class="header-inner">
-      <a href="#" class="brand-logo" aria-label="Xtyle Home">
-        Xtyle <span>CHECK</span>
-      </a>
+      <div class="brand-block"><a href="#" class="brand-logo" aria-label="Xtyle Home">Xtyle <span>CHECK</span></a><span class="brand-byline">By PaliaAPK HUB · Developed by ShanPalia</span></div>
       <div class="status-indicator" role="status" aria-live="polite">
         <span class="status-dot" aria-hidden="true"></span>
         <span>System Active</span>
@@ -1871,7 +1874,7 @@ html{color-scheme:light}body{background:#f5f7fb!important;color:var(--text-prima
        FOOTER
        ======================================================================== -->
   <footer class="site-footer">
-    Xtyle &nbsp;&middot;&nbsp; Privacy-first mobile number format checker
+    <div class="footer-brand"><strong>Xtyle</strong> &nbsp;·&nbsp; Privacy-first digital checks<div class="footer-credit">A PaliaAPK HUB project · Developed by ShanPalia</div></div>
   </footer>
 
   <!-- ========================================================================
