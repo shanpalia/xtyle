@@ -1708,7 +1708,7 @@ html{color-scheme:light}body{background:#f5f7fb!important;color:var(--text-prima
 .mode-select:focus{outline:2px solid #93c5fd;outline-offset:2px}
 </style>
 </head>
-<body>
+<body class="auth-pending">
   <!-- ========================================================================
        FULL-SCREEN OPEN SOURCE INTELLIGENCE BOOT PRELOADER
        ======================================================================== -->
@@ -1896,12 +1896,45 @@ html{color-scheme:light}body{background:#f5f7fb!important;color:var(--text-prima
        FOOTER
        ======================================================================== -->
   <footer class="site-footer">
-    <div class="footer-brand"><strong>Xtyle</strong> &nbsp;·&nbsp; Privacy-first digital checks<div class="footer-credit">A PaliaAPK HUB project · Developed by ShanPalia</div></div>
+    <div class="footer-brand">
+      <div class="footer-mark"><img src="/xtyle-icon.svg" alt="Xtyle" width="42" height="42"><span><strong>Xtyle</strong><small>PUBLIC INTELLIGENCE</small></span></div>
+      <p>Privacy-first public information checks. Built for responsible OSINT.</p>
+      <div class="footer-divider"></div>
+      <div class="footer-credit"><span>© <span id="footerYear">2026</span> Xtyle</span><span>By <strong>PaliaAPK HUB</strong></span><span>Developed by <strong>ShanPalia</strong></span></div>
+    </div>
   </footer>
 
   <!-- ========================================================================
        VANILLA JAVASCRIPT — LOCAL VALIDATION, TERMINAL RENDERING & CLIPBOARD
        ======================================================================== -->
+
+
+  <style>
+    body.auth-pending .site-header,body.auth-pending .main-container,body.auth-pending .site-footer{visibility:hidden!important;pointer-events:none!important}
+    #xtyle-login-gate{position:fixed;inset:0;z-index:999;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(248,250,252,.97);backdrop-filter:blur(14px)}
+    #xtyle-login-gate[hidden]{display:none}
+    .xtyle-gate-card{width:min(100%,420px);padding:34px 28px;border:1px solid #dbe3ed;border-radius:22px;background:#fff;box-shadow:0 24px 70px rgba(15,23,42,.12);text-align:center;font-family:Outfit,sans-serif}
+    .xtyle-gate-logo{width:64px;height:64px;object-fit:contain;margin-bottom:14px}
+    .xtyle-gate-card h2{margin:0 0 8px;color:#0f172a;font-size:26px}
+    .xtyle-gate-card p{margin:0 0 22px;color:#64748b;line-height:1.6}
+    #xtyle-gate-login{width:100%;padding:13px 18px;border:0;border-radius:12px;background:#0f172a;color:white;font:700 14px Outfit,sans-serif}
+    .site-footer{margin-top:38px!important;padding:30px 20px!important;border-top:1px solid #e2e8f0;background:linear-gradient(180deg,#fff,#f8fafc)}
+    .footer-brand{max-width:1100px;margin:auto}.footer-mark{display:flex;align-items:center;gap:12px}
+    .footer-mark span{display:flex;flex-direction:column;gap:2px}.footer-mark strong{font:700 22px Outfit,sans-serif;color:#0f172a}
+    .footer-mark small{font:700 9px Outfit,sans-serif;color:#0d9488;letter-spacing:.18em}
+    .footer-brand p{margin:14px 0;color:#64748b;font-size:13px}.footer-divider{height:1px;background:#e2e8f0;margin:18px 0}
+    .footer-credit{display:flex;flex-wrap:wrap;gap:10px 22px;justify-content:space-between;color:#64748b;font-size:12px}
+    .footer-credit strong{color:#0f766e}@media(max-width:600px){.footer-credit{flex-direction:column;gap:7px}}
+  </style>
+  <div id="xtyle-login-gate">
+    <div class="xtyle-gate-card">
+      <img class="xtyle-gate-logo" src="/xtyle-icon.svg" alt="Xtyle logo">
+      <h2>Welcome to Xtyle</h2>
+      <p>Sign in with your Google account to access the public OSINT tools. Login is required to use the website.</p>
+      <button id="xtyle-gate-login" type="button">Continue with Google</button>
+      <p id="xtyle-gate-message" style="margin:14px 0 0;font-size:12px" aria-live="polite"></p>
+    </div>
+  </div>
 
   <div id="xtyle-auth" style="position:fixed;z-index:1000;top:12px;right:14px;display:flex;align-items:center;gap:8px;font:600 12px Outfit,sans-serif">
     <span id="xtyle-auth-status" style="color:#64748b">Guest mode</span>
@@ -1916,23 +1949,27 @@ html{color-scheme:light}body{background:#f5f7fb!important;color:var(--text-prima
     const auth = getAuth(initializeApp(firebaseConfig));
     const provider = new GoogleAuthProvider();
     const loginBtn=document.getElementById("xtyle-google-login"), logoutBtn=document.getElementById("xtyle-logout"), statusEl=document.getElementById("xtyle-auth-status");
-    window.xtyleGetIdToken = async () => auth.currentUser ? await auth.currentUser.getIdToken() : null;
-    getRedirectResult(auth).catch(error => { statusEl.textContent=error.message || "Google login failed"; });
-    onAuthStateChanged(auth,user => {
-      if (!user) { statusEl.textContent="Guest mode"; loginBtn.hidden=false; logoutBtn.hidden=true; window.xtyleIsAdmin=false; return; }
-      const admin=user.uid==="HejgQfydLNaJyIqGP8ZDAvkP9jT2";
-      statusEl.textContent=admin ? "Admin: "+(user.displayName || user.email) : "Signed in";
-      loginBtn.hidden=true; logoutBtn.hidden=false; window.xtyleIsAdmin=admin;
-    });
-    loginBtn.addEventListener("click",async()=>{
-      loginBtn.disabled=true;
+    const gate=document.getElementById("xtyle-login-gate"), gateBtn=document.getElementById("xtyle-gate-login"), gateMessage=document.getElementById("xtyle-gate-message");
+    document.getElementById("footerYear").textContent=new Date().getFullYear();
+    async function startGoogleLogin(button) {
+      button.disabled=true; gateMessage.textContent="Opening Google sign-in…";
       try { await signInWithPopup(auth,provider); }
       catch(error) {
         if (["auth/popup-blocked","auth/operation-not-supported-in-this-environment"].includes(error.code)) {
-          try { await signInWithRedirect(auth,provider); } catch(redirectError) { statusEl.textContent=redirectError.message || "Login failed"; }
-        } else statusEl.textContent=error.message || "Login failed";
-      } finally { loginBtn.disabled=false; }
+          try { await signInWithRedirect(auth,provider); } catch(e) { gateMessage.textContent=e.message || "Login failed"; }
+        } else gateMessage.textContent=error.message || "Login failed";
+      } finally { button.disabled=false; }
+    }
+    gateBtn.addEventListener("click",()=>startGoogleLogin(gateBtn));
+    window.xtyleGetIdToken = async () => auth.currentUser ? await auth.currentUser.getIdToken() : null;
+    getRedirectResult(auth).catch(error => { statusEl.textContent=error.message || "Google login failed"; });
+    onAuthStateChanged(auth,user => {
+      if (!user) { document.body.classList.add("auth-pending"); gate.hidden=false; statusEl.textContent="Guest mode"; loginBtn.hidden=false; logoutBtn.hidden=true; window.xtyleIsAdmin=false; return; }
+      const admin=user.uid==="HejgQfydLNaJyIqGP8ZDAvkP9jT2";
+      document.body.classList.remove("auth-pending"); gate.hidden=true; statusEl.textContent=admin ? "Admin: "+(user.displayName || user.email) : "Signed in";
+      loginBtn.hidden=true; logoutBtn.hidden=false; window.xtyleIsAdmin=admin;
     });
+    loginBtn.addEventListener("click",()=>startGoogleLogin(loginBtn));
     logoutBtn.addEventListener("click",()=>signOut(auth));
   </script>
 
