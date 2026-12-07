@@ -524,10 +524,16 @@ export default async function handler(req, res) {
   const type = req.body?.type;
   const value = typeof req.body?.value === "string" ? req.body.value.trim() : "";
   try {
-    const authenticatedUid = await verifyFirebaseUser(req);
-    if (!authenticatedUid) return res.status(401).json({ error: true, status: "authentication_required", message: "Sign in with Google to use Xtyle." });
+    const telegramSecret = req.headers?.["x-xtyle-telegram-secret"] || "";
+    const telegramAuthorized = Boolean(
+      process.env.XTYLE_TELEGRAM_INTERNAL_SECRET &&
+      telegramSecret &&
+      telegramSecret === process.env.XTYLE_TELEGRAM_INTERNAL_SECRET
+    );
+    const authenticatedUid = telegramAuthorized ? null : await verifyFirebaseUser(req);
+    if (!telegramAuthorized && !authenticatedUid) return res.status(401).json({ error: true, status: "authentication_required", message: "Sign in with Google to use Xtyle." });
     const allowedUids = (process.env.ADMIN_UIDS || "").split(",").map((x) => x.trim()).filter(Boolean);
-    const isAdmin = allowedUids.includes(authenticatedUid);
+    const isAdmin = telegramAuthorized || allowedUids.includes(authenticatedUid);
     if (type === "email") {
       const result = await checkEmail(value, isAdmin);
       return res.status(result.status === "invalid" ? 400 : 200).json(result);
