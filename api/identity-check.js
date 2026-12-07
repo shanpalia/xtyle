@@ -26,7 +26,7 @@ async function dnsRecords(name, type) {
   }
 }
 
-async function searchPublicEmailFootprint(email) {
+async function searchPublicEmailFootprint(email, isAdmin = false) {
   // Providers are tried sequentially. Only configured keys are used; no key is exposed to clients.
   const query = '"' + email + '"';
   const providers = [
@@ -102,7 +102,7 @@ async function searchPublicEmailFootprint(email) {
         return { response: r, items: d.organic_results || [], getTitle: x => x.title, getUrl: x => x.link, getSnippet: x => x.snippet };
       }
     }
-  ].filter((p) => typeof p.key === "string" && p.key.trim());
+  ].filter((p) => typeof p.key === "string" && p.key.trim() && (p.name !== "Tavily" || isAdmin));
 
   if (!providers.length) {
     return {
@@ -172,7 +172,7 @@ async function searchPublicEmailFootprint(email) {
   };
 }
 
-async function checkEmail(email) {
+async function checkEmail(email, isAdmin = false) {
   if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
     return { status: "invalid", message: "Invalid email address format." };
   }
@@ -181,7 +181,7 @@ async function checkEmail(email) {
     dnsRecords(domain, "MX"),
     dnsRecords(domain, "TXT"),
     dnsRecords("_dmarc." + domain, "TXT"),
-    searchPublicEmailFootprint(email)
+    searchPublicEmailFootprint(email, isAdmin)
   ]);
   const spfRecords = txt.records.filter((record) => /v=spf1/i.test(record));
   let breach = { status: "not_configured", message: "Add HIBP_API_KEY in Vercel environment variables to enable breach lookup." };
@@ -411,6 +411,30 @@ async function checkThreat(input) {
       "The public threat lookup could not provide a verdict. Do not interpret this as safe.",
     checked_at: new Date().toISOString()
   };
+}
+
+
+async function verifyFirebaseAdmin(req) {
+  const authorization = req.headers?.authorization || "";
+  const match = authorization.match(/^Bearer\s+(.+)$/i);
+  if (!match) return false;
+  const apiKey = process.env.FIREBASE_WEB_API_KEY;
+  const allowedUids = (process.env.ADMIN_UIDS || "").split(",").map((x) => x.trim()).filter(Boolean);
+  if (!apiKey || !allowedUids.length) return false;
+  try {
+    const response = await fetch("https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=" + encodeURIComponent(apiKey), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ idToken: match[1] }),
+      signal: AbortSignal.timeout(8000)
+    });
+    if (!response.ok) return false;
+    const data = await response.json();
+    const uid = data.users?.[0]?.localId;
+    return Boolean(uid && allowedUids.includes(uid));
+  } catch {
+    return false;
+  }
 }
 
 export default async function handler(req, res) {
