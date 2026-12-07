@@ -2339,7 +2339,27 @@ html{color-scheme:light}body{background:#f5f7fb!important;color:var(--text-prima
             { name: "X", icon: "𝕏", color: "#111111" },
             { name: "TikTok", icon: "♪", color: "#111111" },
             { name: "YouTube", icon: "▶", color: "#FF0033" },
-            { name: "Reddit", icon: "r/", color: "#FF4500" }
+            { name: "Reddit", icon: "r/", color: "#FF4500" },
+            { name: "LinkedIn", icon: "in", color: "#0A66C2" },
+            { name: "Pinterest", icon: "P", color: "#BD081C" },
+            { name: "Threads", icon: "@", color: "#111111" },
+            { name: "Snapchat", icon: "ghost", color: "#E5C100" },
+            { name: "Telegram", icon: "➤", color: "#229ED9" },
+            { name: "Medium", icon: "M", color: "#111111" },
+            { name: "Quora", icon: "Q", color: "#B92B27" },
+            { name: "Twitch", icon: "T", color: "#9146FF" },
+            { name: "GitLab", icon: "GL", color: "#FC6D26" },
+            { name: "Behance", icon: "Bē", color: "#1769FF" },
+            { name: "Dribbble", icon: "◎", color: "#EA4C89" },
+            { name: "Bluesky", icon: "🦋", color: "#0285FF" },
+            { name: "Vimeo", icon: "V", color: "#1AB7EA" },
+            { name: "SoundCloud", icon: "♫", color: "#FF5500" },
+            { name: "Flickr", icon: "f", color: "#0063DC" },
+            { name: "Patreon", icon: "P", color: "#FF424D" },
+            { name: "Substack", icon: "S", color: "#FF6719" },
+            { name: "Dev.to", icon: "DEV", color: "#111111" },
+            { name: "CodePen", icon: "CP", color: "#111111" },
+            { name: "Product Hunt", icon: "PH", color: "#DA552F" }
           ];
           const discoveredPlatformNames = [...new Set(livePlatforms.filter((item) => (item.matches || []).length > 0).map((item) => item.platform).filter(Boolean))];
           const allPlatformMeta = [
@@ -2385,10 +2405,10 @@ html{color-scheme:light}body{background:#f5f7fb!important;color:var(--text-prima
                 '<details class="email-summary-card"><summary><span class="email-card-label">Email Status</span><span class="email-card-value ' + (data.status === "checked" ? good : muted) + '">Valid</span><span class="email-card-note">Email format accepted</span></summary><div class="email-card-detail">The address passed format validation. This does not verify inbox access or ownership.</div></details>' +
                 '<details class="email-summary-card"><summary><span class="email-card-label">Domain Security</span><span class="email-card-value ' + (mx.status === "found" && spf.status === "found" && dmarc.status === "found" ? good : warn) + '">' + [mx.status,spf.status,dmarc.status].filter((s) => s === "found").length + ' / 3 Found</span><span class="email-card-note">MX · SPF · DMARC</span></summary><div class="email-card-detail"><strong>MX</strong> ' + escapeHtml(mx.status || "not_checked") + recordList(mx.records) + '<br><strong>SPF</strong> ' + escapeHtml(spf.status || "not_checked") + recordList(spf.records) + '<br><strong>DMARC</strong> ' + escapeHtml(dmarc.status || "not_checked") + recordList(dmarc.records) + '</div></details>' +
                 '<details class="email-summary-card"><summary><span class="email-card-label">Breach Check</span><span class="email-card-value ' + statusClass(breach.status) + '">' + escapeHtml((breach.status || "not_checked").replace(/_/g," ")) + '</span><span class="email-card-note">Have I Been Pwned</span></summary><div class="email-card-detail">' + escapeHtml(breach.message || (typeof breach.count === "number" ? breach.count + " known breach records returned." : "No additional breach details.")) + '</div></details>' +
-                '<details class="email-summary-card"><summary><span class="email-card-label">Public Footprint</span><span class="email-card-value">' + (live.result_count || 0) + ' Live Results</span><span class="email-card-note">Brave public web index</span></summary><div class="email-card-detail">' + (live.message ? escapeHtml(live.message) : liveResultLinks) + searchLinks + '<p>Public search results do not prove account ownership or service registration.</p></div></details>' +
+                '<details class="email-summary-card"><summary><span class="email-card-label">Public Footprint</span><span class="email-card-value">' + (live.result_count || 0) + ' Live Results</span><span class="email-card-note">' + escapeHtml(live.provider || "Public search") + ' index</span></summary><div class="email-card-detail">' + (live.message ? escapeHtml(live.message) : liveResultLinks) + searchLinks + '<p>Public search results do not prove account ownership or service registration.</p></div></details>' +
               '</div>' +
               '<h3 class="email-result-heading" style="margin-top:20px">Social Platform Footprint</h3>' +
-              '<p class="email-card-note" style="margin-bottom:12px">Usernames are shown only when an indexed public result contains a matching social profile URL. “No indexed match” does not prove an account does not exist.</p>' +
+              '<p class="email-card-note" style="margin-bottom:12px">A profile is listed here only when the indexed title, snippet, or URL contains this exact email address. A profile name or similar name alone is not treated as a match. “No exact public mention” does not prove an account does not exist.</p>' +
               '<div class="email-summary">' + socialCards + '</div>' +
               '<details class="email-summary-card"><summary><span class="email-card-label">Full Technical JSON</span><span class="email-card-note">Tap to expand raw scan response</span></summary><div class="email-card-detail"><pre class="json-output"><code>' + highlightJson(data) + '</code></pre></div></details>' +
             '</div>';
