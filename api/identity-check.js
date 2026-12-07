@@ -165,7 +165,8 @@ async function searchPublicEmailFootprint(email, isAdmin = false) {
           try {
             const u = new URL(item.url);
             return rule.hosts.includes(u.hostname.toLowerCase()) && rule.path.test(u.pathname) &&
-              !rule.skip.includes((u.pathname.split("/").filter(Boolean)[0] || "").replace(/^@/, "").toLowerCase());
+              !rule.skip.includes((u.pathname.split("/").filter(Boolean)[0] || "").replace(/^@/, "").toLowerCase()) &&
+              (item.title + " " + item.snippet + " " + item.url).toLowerCase().includes(email.toLowerCase());
           } catch { return false; }
         }).map((item) => {
           const u = new URL(item.url);
@@ -253,7 +254,7 @@ async function checkEmail(email, isAdmin = false) {
     },
     breach_check: breach,
     public_search: {
-      note: "Live indexed public web results for the exact email. A result is a public mention, not proof of account ownership or registration.",
+      note: "Only results whose indexed title, snippet, or URL contains the exact email are listed as email-linked public mentions. This still does not prove account ownership or registration.",
       live_search: footprint,
       links: [
         { platform: "Web", url: "https://www.google.com/search?q=" + encodeURIComponent('"' + email + '"') },
