@@ -64,7 +64,7 @@ export default async function handler(req, res) {
     });
     return res.status(200).json({ ok: true });
   }
-  const match = text.match(/^([A-Z0-9.!#$%&'*+/=?^`{|}~-]+@[A-Z0-9](?:[A-Z0-9-]{0,61}[A-Z0-9])?(?:\.[A-Z0-9](?:[A-Z0-9-]{0,61}[A-Z0-9])?)+)$/i);
+  const match = text.match(/^([A-Z0-9.!#$%&'*+/=?^{|}~-]+@[A-Z0-9](?:[A-Z0-9-]{0,61}[A-Z0-9])?(?:\.[A-Z0-9](?:[A-Z0-9-]{0,61}[A-Z0-9])?)+)$/i);
   if (!match) {
     await telegram("sendMessage", process.env.TELEGRAM_BOT_TOKEN, {
       chat_id: chatId, text: "Please send one valid email address, for example: name@example.com"
